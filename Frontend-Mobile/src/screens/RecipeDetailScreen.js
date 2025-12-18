@@ -14,7 +14,6 @@ export default function RecipeDetail({ route }) {
   const [error, setError] = useState(null);
   const [isFavourite, setIsFavourite] = useState(false);
 
-  // Kiểm tra nguồn gốc recipe (Spoonacular vs Local)
   const isSpoonacularRecipe = recipe && recipe.title && !recipe.name_recipe;
 
   useEffect(() => {
@@ -22,14 +21,10 @@ export default function RecipeDetail({ route }) {
       const fetchRecipeDetail = async () => {
         try {
           const token = await AsyncStorage.getItem('access_token');
-
-          // Kiểm tra nếu recipeId là số lớn (Spoonacular ID thường > 100000)
           const isLargeId = recipeId && recipeId > 100000;
 
           if (isSpoonacularRecipe || isLargeId) {
-            // Xử lý Spoonacular recipe
             try {
-              // Lấy instructions từ Spoonacular API
               const instructionsResponse = await axios.get(
                 `${process.env.EXPO_PUBLIC_DOMAIN}/api/detect/get-recipe-instructions/${recipeId}`,
                 {
@@ -37,12 +32,9 @@ export default function RecipeDetail({ route }) {
                   timeout: 10000,
                 }
               );
-
               if (!instructionsResponse.data || !instructionsResponse.data.instructions) {
                 throw new Error('Invalid response format from Spoonacular API');
               }
-
-              // Tạo custom recipe object từ data có sẵn + instructions
               const spoonacularRecipe = {
                 ...recipe,
                 instructions: instructionsResponse.data.instructions,
@@ -50,10 +42,8 @@ export default function RecipeDetail({ route }) {
                   step_number: inst.step_number,
                   content: inst.instruction
                 })),
-                // Đảm bảo có nutrients array cho Spoonacular
                 nutrients: recipe.nutrients || [],
                 ingredients: recipe.ingredients || [],
-                // Ẩn favourite button cho Spoonacular recipes
                 hideFavourite: true
               };
               setCustomRecipe(spoonacularRecipe);
@@ -62,7 +52,6 @@ export default function RecipeDetail({ route }) {
               setError(`Spoonacular API error: ${spoonacularError.response?.status} - ${spoonacularError.response?.data?.msg || spoonacularError.message}`);
             }
           } else {
-            // Xử lý local recipe
             try {
               const response = await axios.get(
                 `${process.env.EXPO_PUBLIC_DOMAIN}/api/recipe/${recipeId}`,
@@ -70,18 +59,13 @@ export default function RecipeDetail({ route }) {
                   headers: { Authorization: `Bearer ${token}` },
                 }
               );
-
               setCustomRecipe(response.data);
-
-              // Lấy danh sách favourite recipes
               const favouritesResponse = await axios.get(
                 `${process.env.EXPO_PUBLIC_DOMAIN}/api/recipe/favourites`,
                 {
                   headers: { Authorization: `Bearer ${token}` },
                 }
               );
-
-              // Kiểm tra xem recipe hiện tại có trong danh sách không
               const isFavouriteRecipe = favouritesResponse.data.recipes.some(
                 favRecipe => favRecipe.id_recipe === recipeId
               );
@@ -102,7 +86,6 @@ export default function RecipeDetail({ route }) {
       setLoading(false);
     }
   }, [recipeId, isSpoonacularRecipe]);
-
 
   const toggleFavourite = async () => {
     try {
@@ -142,21 +125,27 @@ export default function RecipeDetail({ route }) {
 
   return (
     <SafeAreaView style={styles.container}>
-      {/* Header */}
+      {/* Header căn giữa */}
       <View style={styles.header}>
-        <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
-          <MaterialIcons name="arrow-back" size={24} color="#333" />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Dish details</Text>
-        {customRecipe && !customRecipe.hideFavourite && (
-          <TouchableOpacity style={styles.favouriteButton} onPress={toggleFavourite}>
-            <MaterialIcons
-              name={isFavourite ? 'favorite' : 'favorite-border'}
-              size={28}
-              color={isFavourite ? '#FF6B6B' : '#333'}
-            />
+        <View style={styles.headerSide}>
+          <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
+            <MaterialIcons name="arrow-back" size={24} color="#333" />
           </TouchableOpacity>
-        )}
+        </View>
+        <View style={styles.headerTitleWrapper}>
+          <Text style={styles.headerTitle}>Dish details</Text>
+        </View>
+        <View style={styles.headerSide}>
+          {customRecipe && !customRecipe.hideFavourite ? (
+            <TouchableOpacity style={styles.favouriteButton} onPress={toggleFavourite}>
+              <MaterialIcons
+                name={isFavourite ? 'favorite' : 'favorite-border'}
+                size={28}
+                color={isFavourite ? '#FF6B6B' : '#333'}
+              />
+            </TouchableOpacity>
+          ) : null}
+        </View>
       </View>
       <Image
         source={{
@@ -228,7 +217,6 @@ export default function RecipeDetail({ route }) {
         {activeTab === 'nutrition' && (
           <View style={styles.section}>
             {isSpoonacularRecipe ? (
-              // Xử lý nutrition cho Spoonacular recipes
               displayRecipe.nutrients && displayRecipe.nutrients.length > 0 ? (
                 displayRecipe.nutrients.map((nutrient, index) => (
                   <View key={index} style={styles.nutrientItem}>
@@ -245,24 +233,39 @@ export default function RecipeDetail({ route }) {
                 <Text style={styles.emptyText}>No nutrition information available</Text>
               )
             ) : (
-              // Xử lý nutrition cho local recipes
-              displayRecipe.nutrition ? (
-                Object.keys(displayRecipe.nutrition).map((key, index) => (
-                  <View key={index} style={styles.nutrientItem}>
-                    <Text style={styles.nutrientName}>{key.charAt(0).toUpperCase() + key.slice(1)}</Text>
-                    <Text style={styles.nutrientAmount}>{displayRecipe.nutrition[key] || 0}</Text>
-                  </View>
-                ))
-              ) : (
-                <Text style={styles.emptyText}>No nutrition information available</Text>
-              )
+              <>
+                {displayRecipe.nutrition && Object.keys(displayRecipe.nutrition).length > 0 ? (
+                  Object.keys(displayRecipe.nutrition).map((key, index) => (
+                    <View key={index} style={styles.nutrientItem}>
+                      <Text style={styles.nutrientName}>{key.charAt(0).toUpperCase() + key.slice(1)}</Text>
+                      <Text style={styles.nutrientAmount}>{displayRecipe.nutrition[key] || 0}</Text>
+                    </View>
+                  ))
+                ) : (
+                  <Text style={styles.emptyText}>No nutrition information available</Text>
+                )}
+
+                {/* Vitamin info */}
+                {displayRecipe.vitamins && Object.keys(Array.isArray(displayRecipe.vitamins) ? displayRecipe.vitamins[0] || {} : displayRecipe.vitamins).length > 0 && (
+  <>
+    <Text style={[styles.nutrientName, { marginTop: 16, fontWeight: 'bold' }]}>Vitamins</Text>
+    {Object.keys(Array.isArray(displayRecipe.vitamins) ? displayRecipe.vitamins[0] : displayRecipe.vitamins).map((key, index) => (
+      <View key={index} style={styles.nutrientItem}>
+        <Text style={styles.nutrientName}>{key.charAt(0).toUpperCase() + key.slice(1)}</Text>
+        <Text style={styles.nutrientAmount}>
+          {Array.isArray(displayRecipe.vitamins) ? displayRecipe.vitamins[0][key] : displayRecipe.vitamins[key]}
+        </Text>
+      </View>
+    ))}
+  </>
+)}
+              </>
             )}
           </View>
         )}
         {activeTab === 'instructions' && (
           <View style={styles.section}>
             {isSpoonacularRecipe ? (
-              // Xử lý instructions cho Spoonacular recipes
               displayRecipe.instructions && displayRecipe.instructions.length > 0 ? (
                 displayRecipe.instructions.map((step, index) => (
                   <View key={index} style={styles.instructionItem}>
@@ -276,7 +279,6 @@ export default function RecipeDetail({ route }) {
                 <Text style={styles.emptyText}>No instructions available</Text>
               )
             ) : (
-              // Xử lý instructions cho local recipes
               displayRecipe.steps && displayRecipe.steps.length > 0 ? (
                 displayRecipe.steps.map((step, index) => (
                   <View key={index} style={styles.instructionItem}>
@@ -312,18 +314,25 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: '#EEE',
   },
-  backButton: {
-    padding: 8,
+  headerSide: {
+    width: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  headerTitleWrapper: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   headerTitle: {
     fontSize: 18,
     fontWeight: 'bold',
     color: '#333',
   },
-  headerRight: {
-    width: 40,
-  },
   favouriteButton: {
+    padding: 8,
+  },
+  backButton: {
     padding: 8,
   },
   image: {
@@ -433,5 +442,16 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: 20,
     fontStyle: 'italic',
+  },
+  errorContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  errorText: {
+    color: 'red',
+    fontSize: 16,
+    padding: 16,
+    textAlign: 'center',
   },
 });

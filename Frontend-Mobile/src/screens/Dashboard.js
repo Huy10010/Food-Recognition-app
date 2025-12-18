@@ -1,18 +1,14 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   StyleSheet,
   View,
   Text,
   Image,
   FlatList,
-  TextInput,
   TouchableOpacity,
-  Modal,
   SafeAreaView,
-  Pressable,
   ActivityIndicator,
   RefreshControl,
-  Dimensions,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useNavigation } from '@react-navigation/native';
@@ -45,39 +41,27 @@ const RecipeList = () => {
     try {
       setLoading(true);
 
-      // Tính ngày hôm nay
       const today = new Date();
       const dayOfWeek = today.getDay();
-
-      // Tính số ngày chênh lệch để lùi về Thứ Hai
       const diffToMonday = dayOfWeek === 0 ? -6 : 2 - dayOfWeek;
-
-      // Tính ngày bắt đầu tuần (Thứ Hai gần nhất)
       const startOfWeek = new Date(today.getTime());
       startOfWeek.setDate(today.getDate() + diffToMonday);
-      startOfWeek.setHours(0, 0, 0, 0); // Đặt giờ về 00:00:00
+      startOfWeek.setHours(0, 0, 0, 0);
 
-      // Log kiểm tra
-      // console.log("Ngày bắt đầu tuần (Thứ Hai):", startOfWeek);
-
-      // Lưu trữ theo tuần
       const storageKey = `weeklyMealPlan_${startOfWeek.toISOString().split('T')[0]}`;
       const storedWeeklyData = await AsyncStorage.getItem(storageKey);
 
-      // Lấy thông tin tuần hiện tại
       const storedStartOfWeek = storedWeeklyData ? JSON.parse(storedWeeklyData).startOfWeek : null;
       const currentStartOfWeek = startOfWeek.toISOString().split('T')[0];
 
-      // Xóa dữ liệu tuần cũ nếu cần
       if (!storedWeeklyData || storedStartOfWeek !== currentStartOfWeek) {
-        await AsyncStorage.removeItem(storageKey); // Xóa dữ liệu tuần cũ nếu có
+        await AsyncStorage.removeItem(storageKey);
       }
 
-      // Chuẩn bị dữ liệu tuần mới
       let weeklyData = storedWeeklyData ? JSON.parse(storedWeeklyData) : {};
 
       if (Object.keys(weeklyData).length < 7) {
-        for (let i = 0; i <= 7; i++) { // Bắt đầu từ 1 để bỏ qua ngày hôm nay
+        for (let i = 0; i <= 7; i++) {
           const currentDate = new Date(startOfWeek.getTime());
           currentDate.setDate(startOfWeek.getDate() + i);
           const dateString = currentDate.toISOString().split('T')[0];
@@ -88,15 +72,11 @@ const RecipeList = () => {
           }
         }
 
-        // Lưu lại dữ liệu tuần
-        // console.log("Dữ liệu tuần:", weeklyData);
         await AsyncStorage.setItem(storageKey, JSON.stringify(weeklyData));
       }
 
-      // Cập nhật state
       setWeeklyMeals(weeklyData);
 
-      // Set meal plan cho ngày hôm nay
       const todayString = today.toISOString().split('T')[0];
       setCurrentMealPlan(weeklyData[todayString]);
       setSelectedDate(todayString);
@@ -149,69 +129,70 @@ const RecipeList = () => {
           headers: { Authorization: `Bearer ${token}` },
         }
       );
-  
-      // Navigate to the Recipe Detail screen and pass the recipe data
-      navigation.navigate('RecipeDetail', { 
+
+      navigation.navigate('RecipeDetail', {
         recipeId: recipeId,
-        recipeDetails: response.data 
+        recipeDetails: response.data,
       });
     } catch (error) {
       console.error('Error fetching recipe details:', error);
       alert('Failed to fetch recipe details. Please try again.');
     }
   };
-  
+
   const MealPlanItem = ({ item, mealType }) => (
-    <TouchableOpacity onPress={() => handleRecipePress(item.recipe_id)}>
-    <View style={styles.mealPlanContainer}>
-      <View style={styles.recipeContainer}>
-        {item.image && (
-          <Image
-            source={{
-              uri: item.image
-                ? `${process.env.EXPO_PUBLIC_DOMAIN}api/file/get-file/recipes/${item.image}`
-                : null
-            }}
-            style={styles.mealImage}
-            defaultSource={require('../assets/food-placeholder.png')}
-          />
-        )}
-        <View style={styles.recipeContent}>
-          <View style={styles.mealTypeHeader}>
-            <Text style={styles.mealTypeText}>{mealType.charAt(0).toUpperCase() + mealType.slice(1)}</Text>
-          </View>
-          <Text style={styles.recipeTitle} numberOfLines={2}>
-            {item.recipe_name}
-          </Text>
-          <View style={styles.nutritionDetailsEnhanced}>
-            <View style={styles.nutritionColumn}>
-              <Text style={styles.nutritionLabelText}>Calories</Text>
-              <Text style={styles.nutritionValueText}>
-                {Math.round(item.calories)} kcal
+    <TouchableOpacity onPress={() => item.recipe_id && handleRecipePress(item.recipe_id)}>
+      <View style={styles.mealPlanContainer}>
+        <View style={styles.recipeContainer}>
+          {item.image && (
+            <Image
+              source={{
+                uri: item.image
+                  ? `${process.env.EXPO_PUBLIC_DOMAIN}api/file/get-file/recipes/${item.image}`
+                  : null,
+              }}
+              style={styles.mealImage}
+              defaultSource={require('../assets/food-placeholder.png')}
+            />
+          )}
+          <View style={styles.recipeContent}>
+            <View style={styles.mealTypeHeader}>
+              <Text style={styles.mealTypeText}>
+                {mealType.charAt(0).toUpperCase() + mealType.slice(1)}
               </Text>
             </View>
-            <View style={styles.nutritionColumn}>
-              <Text style={styles.nutritionLabelText}>Protein</Text>
-              <Text style={styles.nutritionValueText}>
-                {Math.round(item.protein)}g
-              </Text>
-            </View>
-            <View style={styles.nutritionColumn}>
-              <Text style={styles.nutritionLabelText}>Carbs</Text>
-              <Text style={styles.nutritionValueText}>
-                {Math.round(item.carbohydrates)}g
-              </Text>
-            </View>
-            <View style={styles.nutritionColumn}>
-              <Text style={styles.nutritionLabelText}>Fat</Text>
-              <Text style={styles.nutritionValueText}>
-                {Math.round(item.fat)}g
-              </Text>
+            <Text style={styles.recipeTitle} numberOfLines={2}>
+              {item.recipe_name}
+            </Text>
+            <View style={styles.nutritionDetailsEnhanced}>
+              <View style={styles.nutritionColumn}>
+                <Text style={styles.nutritionLabelText}>Calories</Text>
+                <Text style={styles.nutritionValueText}>
+                  {Math.round(item.calories)} kcal
+                </Text>
+              </View>
+              <View style={styles.nutritionColumn}>
+                <Text style={styles.nutritionLabelText}>Protein</Text>
+                <Text style={styles.nutritionValueText}>
+                  {Math.round(item.protein)}g
+                </Text>
+              </View>
+              <View style={styles.nutritionColumn}>
+                <Text style={styles.nutritionLabelText}>Carbs</Text>
+                <Text style={styles.nutritionValueText}>
+                  {Math.round(item.carbohydrates)}g
+                </Text>
+              </View>
+              <View style={styles.nutritionColumn}>
+                <Text style={styles.nutritionLabelText}>Fat</Text>
+                <Text style={styles.nutritionValueText}>
+                  {Math.round(item.fat)}g
+                </Text>
+              </View>
             </View>
           </View>
         </View>
       </View>
-    </View>
     </TouchableOpacity>
   );
 
@@ -243,7 +224,9 @@ const RecipeList = () => {
         renderItem={({ item }) => (
           <MealPlanItem item={item} mealType={item.mealType} />
         )}
-        keyExtractor={(item) => item.recipe_id.toString()}
+        keyExtractor={(item, index) =>
+          item.recipe_id ? item.recipe_id.toString() : `${item.mealType || 'meal'}_${index}`
+        }
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -268,11 +251,14 @@ const RecipeList = () => {
             const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
 
             const currentDate = new Date(today);
-            
+
             currentDate.setDate(today.getDate() + diffToMonday + i);
             return {
               date: currentDate.toISOString().split('T')[0],
-              label: currentDate.toLocaleDateString('en-US', { weekday: 'short', day: 'numeric' }),
+              label: currentDate.toLocaleDateString('en-US', {
+                weekday: 'short',
+                day: 'numeric',
+              }),
             };
           })}
           horizontal
@@ -305,7 +291,7 @@ const RecipeList = () => {
           {new Date(selectedDate).toLocaleDateString('en-US', {
             weekday: 'long',
             month: 'long',
-            day: 'numeric'
+            day: 'numeric',
           })} Meal Plan
         </Text>
         {currentMealPlan && (
@@ -356,43 +342,25 @@ const RecipeList = () => {
           />
         </TouchableOpacity>
       </View>
-
     </View>
   );
 };
 
-const Header = ({ onSearch, onLogout }) => {
-
-  return (
-    <SafeAreaView style={styles.headerContainer}>
-      <View style={styles.header}>
-        <View style={styles.searchContainer}>
-          {/* <Image
-            source={require('../assets/loupe.png')}
-            style={styles.searchIcon}
-          />
-          <TextInput
-            style={styles.searchInput}
-            placeholder="Tìm kiếm công thức..."
-            value={searchText}
-            onChangeText={handleSearchChange}
-            placeholderTextColor="#999"
-          /> */}
-          <Text style={styles.title}>Food Recognition</Text>
-        </View>
-
-        <TouchableOpacity
-          style={styles.avatarContainer}
-        >
-          <Image
-            source={require('../assets/chef.png')}
-            style={styles.avatar}
-          />
-        </TouchableOpacity>
+const Header = () => (
+  <SafeAreaView style={styles.headerContainer}>
+    <View style={styles.header}>
+      <View style={styles.searchContainer}>
+        <Text style={styles.title}>Food Recognition</Text>
       </View>
-    </SafeAreaView>
-  );
-};
+      <TouchableOpacity style={styles.avatarContainer}>
+        <Image
+          source={require('../assets/chef.png')}
+          style={styles.avatar}
+        />
+      </TouchableOpacity>
+    </View>
+  </SafeAreaView>
+);
 
 const styles = StyleSheet.create({
   additionalButtonsContainer: {

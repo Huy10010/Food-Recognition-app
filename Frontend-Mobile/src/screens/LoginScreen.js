@@ -261,10 +261,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   errorText: {
-    color: '#D32F2F', // Màu đỏ cho lỗi
+    color: '#D32F2F',
     fontSize: 12,
-    height: 16, // Chiều cao cố định để đảm bảo luôn có khoảng trống
-    marginTop: 4, // Khoảng cách giữa input và lỗi
+    height: 16, 
+    marginTop: 4,
   },
   eyeIcon: {
     position: 'absolute', 

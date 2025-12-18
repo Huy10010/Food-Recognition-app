@@ -266,7 +266,6 @@ def recommend_by_keyword_view(keyword):
 @swag_from({
     'tags': ['Meal Planning'],
     'summary': 'Get Daily Meal Plan',
-    'security': [{'Bearer': []}],
     'description': 'Generate a nutritious meal plan for one day ensuring sufficient calorie intake.',
     'responses': {
         200: {

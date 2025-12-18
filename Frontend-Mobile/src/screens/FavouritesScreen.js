@@ -39,7 +39,7 @@ const FavouriteRecipes = () => {
   useFocusEffect(
     React.useCallback(() => {
       fetchFavourites();
-    }, []) // Mảng phụ thuộc rỗng để chỉ thực hiện khi màn hình được focus
+    }, []) 
   );
 
   const handleRefresh = () => {

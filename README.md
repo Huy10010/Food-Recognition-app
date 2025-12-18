@@ -5,9 +5,9 @@ A> Setup and run server API
 2. cd Food-recognition-app
 3. cd Backend-API
 4. python3 -m venv venv
-5. venv\Scripts\activate
+5. source venv/bin/activate
 6. pip install -r requirements.txt
-7. python app.py
+7. python3 app.py
 
 B> Setup Frontend.
 ---------------------------

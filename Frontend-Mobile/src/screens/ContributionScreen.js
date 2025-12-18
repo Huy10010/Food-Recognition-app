@@ -42,7 +42,7 @@ const ContributionScreen = () => {
   useFocusEffect(
     React.useCallback(() => {
       fetchContributions();
-    }, []) // Mảng phụ thuộc rỗng để chỉ thực hiện khi màn hình được focus
+    }, []) 
   );
 
   const handleRefresh = () => {
@@ -192,14 +192,14 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between', // Change to space-between
+    justifyContent: 'space-between',
     padding: 16,
     backgroundColor: 'white',
     borderBottomWidth: 1,
     borderBottomColor: '#e0e0e0',
   },
   addButton: {
-    // Add style for the add button
+   
     padding: 8,
   },
   backButton: {
@@ -246,7 +246,7 @@ const styles = StyleSheet.create({
   pendingStatus: {
     color: '#FFC107',
   },
-  tickIcon: { // Thêm style cho icon tick
+  tickIcon: { 
     marginLeft: 8,
   },
   emptyContainer: {

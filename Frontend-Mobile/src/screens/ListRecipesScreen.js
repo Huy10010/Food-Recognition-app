@@ -17,17 +17,17 @@ import {
 import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
 import { useNavigation } from '@react-navigation/native';
-import axios from 'axios'; // Thêm import axios
+import axios from 'axios'; 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const api = {
-    // Sử dụng biến môi trường cho URL
+    
     async fetchRecipes(page = 1, limit = 10, search = '') {
         try {
             const response = await axios.get(`${process.env.EXPO_PUBLIC_DOMAIN}api/recipe/get-recipes-publish`, {
-                params: { page, limit, search }, // Sử dụng params để truyền tham số
+                params: { page, limit, search }, 
             });
-            return response.data; // Trả về dữ liệu từ response
+            return response.data; 
         } catch (error) {
             console.error('Error fetching recipes:', error);
             throw error;
@@ -45,7 +45,7 @@ const Header = ({ onSearch }) => {
             try {
                 const savedSearchText = await AsyncStorage.getItem('lastSearchText');
                 if (savedSearchText) {
-                    setSearchText(savedSearchText); // Gán lại giá trị cho searchText
+                    setSearchText(savedSearchText);
                 }
             } catch (error) {
                 console.error('Failed to load search text:', error);
@@ -62,7 +62,7 @@ const Header = ({ onSearch }) => {
 
     const handleSearchPress = async () => {
         try {
-            await AsyncStorage.setItem('lastSearchText', searchText); // Lưu vào AsyncStorage
+            await AsyncStorage.setItem('lastSearchText', searchText); 
             onSearch(searchText);
         } catch (error) {
             console.error('Failed to save search text:', error);
@@ -72,17 +72,17 @@ const Header = ({ onSearch }) => {
 
     const handleLogout = async () => {
         try {
-            // Xóa token khỏi AsyncStorage
+           
             await AsyncStorage.removeItem('access_token');
 
-            // Chuyển hướng đến màn hình đăng nhập
+           
             navigation.reset({
                 index: 0,
                 routes: [{ name: 'LoginScreen' }],
             });
         } catch (error) {
             console.error('Logout failed: ', error);
-            // Xử lý lỗi nếu cần thiết
+           
         }
     };
 
@@ -283,16 +283,16 @@ const ListRecipes = () => {
     useEffect(() => {
         const fetchSavedSearchQuery = async () => {
             try {
-                // Lấy giá trị searchQuery đã lưu
+               
                 const savedSearchQuery = await AsyncStorage.getItem('lastSearchText');
 
                 if (savedSearchQuery) {
                     setSearchQuery(savedSearchQuery);
 
-                    // Gọi API với searchQuery đã lưu
+                    
                     loadRecipes(1, savedSearchQuery);
                 } else {
-                    // Nếu không có giá trị lưu, tải danh sách mặc định
+                    
                     loadRecipes(1, '');
                 }
             } catch (error) {
@@ -301,7 +301,7 @@ const ListRecipes = () => {
         };
 
         fetchSavedSearchQuery();
-    }, []); // Chỉ chạy khi màn hình được truy cập lại
+    }, []); 
 
     const handleRefresh = () => {
         setRefreshing(true);

@@ -150,16 +150,16 @@ const AddRecipeContributionScreen = () => {
         }
       });
 
-      // Prepare recipe data
+     
       const recipeData = {
         name_recipe: recipeName,
         type: recipeType,
         summary: recipeSummary,
-        status: 'Pending', // Default status
+        status: 'Pending', 
         ingredients: ingredients.filter(ing => ing.name_ingredient && ing.quantity),
         steps: steps.filter(step => step.content.trim() !== ''),
-        nutrition: nutrition, // Send even if values are null
-        vitamins: [vitamins[0]] // Send the first set of vitamins
+        nutrition: nutrition, 
+        vitamins: [vitamins[0]] 
       };
 
       formData.append('recipe_data', JSON.stringify(recipeData));
@@ -278,7 +278,6 @@ const AddRecipeContributionScreen = () => {
     ));
   };
 
-  // Render the rest of the component remains the same as in the original code
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>

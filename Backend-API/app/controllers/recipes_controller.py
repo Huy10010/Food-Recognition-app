@@ -4,7 +4,7 @@ import os
 import json
 from werkzeug.utils import secure_filename
 from datetime import datetime
-from app.models.model import RecipeInfo, Rating, RecipeIngredients, RecipeNutrition, RecipesContribution, RecipesFavourite, RecipeSteps, RecipeVitamin  
+from app.models.model import RecipeInfo, Rating, RecipeIngredients, RecipeNutrition, RecipesContribution, RecipesFavourite, RecipeSteps, RecipeVitamin, User
 from flask_jwt_extended import jwt_required, get_jwt_identity
 from sqlalchemy import desc
 
@@ -35,15 +35,10 @@ def save_uploaded_file(file, subfolder=''):
         return filename
     return None
 
-@jwt_required()
 def add_new_recipe():
     try:
-        # Lấy ID của user hiện tại từ JWT token
-        current_user_id = get_jwt_identity()
-        print(current_user_id)
-        if(current_user_id == 'admin'):
-            current_user_id = 1
-        print(current_user_id)
+        # Set to admin user for simplicity
+        current_user_id = 1
 
         # Lấy form data và files
         recipe_image = request.files.get('image')
@@ -155,8 +150,6 @@ def add_new_recipe():
 @jwt_required()
 def update_recipe(id_recipe):
     try:
-        # Lấy ID của user hiện tại từ JWT token
-        current_user_id = get_jwt_identity()
         
         # Lấy form data và files
         recipe_image = request.files.get('image')

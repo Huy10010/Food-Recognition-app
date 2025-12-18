@@ -356,7 +356,6 @@ def get_recipes_unapproved_total():
     'tags': ['Recipes'],
     'summary': 'Add New Recipe',
     'description': 'Add a new recipe with all details including images',
-    'security': [{'Bearer': []}],
     'consumes': ['multipart/form-data'],
     'parameters': [
         {

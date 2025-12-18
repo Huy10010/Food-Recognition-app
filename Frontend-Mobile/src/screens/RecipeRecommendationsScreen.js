@@ -48,7 +48,7 @@ export default function RecipeRecommendations({ route, navigation }) {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${accessToken}`,
           },
-          timeout: 10000,
+          timeout: 20000,
         }
       );
       setRecommendations(response.data.recommendations || []);

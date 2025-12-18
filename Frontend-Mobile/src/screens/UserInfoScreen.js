@@ -90,15 +90,15 @@ const UserInfoScreen = () => {
         try {
             setIsUpdating(true);
 
-            // Lấy token từ AsyncStorage
+           
             const token = await AsyncStorage.getItem('access_token');
 
-            // Payload chứa mục tiêu calories mới
+          
             const payload = {
-                calories_goal: selectedCalories, // Lưu ý: sử dụng đúng tên trường từ API backend
+                calories_goal: selectedCalories, 
             };
 
-            // Gửi request cập nhật đến API
+          
             const response = await axios.post(
                 `${process.env.EXPO_PUBLIC_DOMAIN}api/nutrition-user/update`,
                 payload,
@@ -107,7 +107,7 @@ const UserInfoScreen = () => {
                 }
             );
 
-            // Cập nhật UI nếu request thành công
+          
             setCalories(selectedCalories);
             setIsUpdating(false);
             alert(response.data.msg || 'Daily calories target updated successfully');
@@ -115,7 +115,7 @@ const UserInfoScreen = () => {
         } catch (err) {
             setIsUpdating(false);
 
-            // Xử lý lỗi: Hiển thị thông báo lỗi phù hợp
+            
             const errorMessage =
                 err.response?.data?.msg || 'Unable to update calories target';
             alert(errorMessage);
@@ -144,17 +144,17 @@ const UserInfoScreen = () => {
 
     const handleLogout = async () => {
         try {
-            // Xóa token khỏi AsyncStorage
+            
             await AsyncStorage.removeItem('access_token');
 
-            // Chuyển hướng đến màn hình đăng nhập
+           
             navigation.reset({
                 index: 0,
                 routes: [{ name: 'LoginScreen' }],
             });
         } catch (error) {
             console.error('Logout failed: ', error);
-            // Xử lý lỗi nếu cần thiết
+            
         }
     };
     const renderContent = () => {

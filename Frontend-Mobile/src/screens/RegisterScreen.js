@@ -132,7 +132,7 @@ export default function RegisterScreen({ navigation }) {
 
       Alert.alert('Success', response.data.msg);
 
-      // Thực hiện đăng nhập sau khi đăng ký thành công
+    
       await handleLogin();
 
     } catch (error) {
@@ -244,16 +244,16 @@ const styles = StyleSheet.create({
   },
   inputWrapper: {
     width: '100%',
-    marginBottom: 20, // Khoảng cách giữa các input
+    marginBottom: 20,
   },
   input: {
     width: '100%',
   },
   errorText: {
-    color: '#D32F2F', // Màu đỏ cho lỗi
+    color: '#D32F2F', 
     fontSize: 12,
-    height: 16, // Chiều cao cố định
-    marginTop: 4, // Khoảng cách giữa input và lỗi
+    height: 16, 
+    marginTop: 4, 
   },
   link: {
     fontWeight: 'bold',
@@ -261,19 +261,19 @@ const styles = StyleSheet.create({
   },
   inputWrapper: {
     width: '100%',
-    marginBottom: 20, // Khoảng cách giữa các input
+    marginBottom: 20, 
   },
   passwordWrapper: {
     position: 'relative',
     width: '100%',
   },
   passwordInput: {
-    paddingRight: 50, // Chừa không gian cho icon mắt
+    paddingRight: 50, 
   },
   eyeIconContainer: {
     position: 'absolute',
     right: 10,
     top: '55%',
-    transform: [{ translateY: -12 }], // Canh giữa theo chiều dọc
+    transform: [{ translateY: -12 }], 
   },
 });

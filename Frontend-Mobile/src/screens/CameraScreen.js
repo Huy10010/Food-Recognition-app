@@ -99,7 +99,7 @@ export default function CameraScreen({ navigation }) {
             'Content-Type': 'multipart/form-data',
             Authorization: `Bearer ${accessToken}`,
           },
-          timeout: 30000,
+          timeout: 20000,
         }
       );
       setLoading(false);

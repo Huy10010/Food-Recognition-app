@@ -1,0 +1,5 @@
+id_recipe,name_recipe,image,type,status,summary,ingredients
+1,Ga u muoi,20251025_155833_FRESH-1-_JPG.rf.65663691924ca0aede3884b863267c98.jpg,Dessert,Published,Ga u muoi,"[{""id_ingredient"": 1, ""name_ingredient"": """", ""quantity"": 0.0, ""unit"": ""grams"", ""image"": null}]"
+2,Ca ngu,20251025_160238_recipe_image.jpg,dinner,Published,Ca ngu luoc,"[{""id_ingredient"": 2, ""name_ingredient"": ""Fish"", ""quantity"": 1.0, ""unit"": ""Kg"", ""image"": ""20251025_160238_ingredient_image_0.jpg""}]"
+3,Uc ga luộc,20251026_225021_recipe_image.jpg,dinner,Published,Luoc uc ga len thoi,"[{""id_ingredient"": 3, ""name_ingredient"": ""Chicken"", ""quantity"": 1.0, ""unit"": ""Kh\u1ea3"", ""image"": ""20251026_225021_ingredient_image_0.jpg""}]"
+4,Nước ,20251028_142845_recipe_image.jpg,breakfast,Published,Nuoc sieu ngon,"[{""id_ingredient"": 4, ""name_ingredient"": ""N\u01b0\u1edbc"", ""quantity"": 1.0, ""unit"": ""L"", ""image"": ""20251028_142845_ingredient_image_0.jpg""}]"
