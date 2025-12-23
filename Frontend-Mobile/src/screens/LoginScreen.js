@@ -14,7 +14,7 @@ import { theme } from '../core/theme';
 import { usernameLoginValidator } from '../helpers/usernameValidator';
 import { passwordLoginValidator } from '../helpers/passwordValidator';
 import Modal from 'react-native-modal';
-import Config from 'react-native-config';
+import Constants from 'expo-constants';
 
 const ACCESS_TOKEN_KEY = 'access_token';
 const REFRESH_TOKEN_KEY = 'refresh_token';
@@ -67,7 +67,7 @@ export default function LoginScreen({ navigation }) {
           originalRequest._retry = true;
           try {
             const refresh_token = await AsyncStorage.getItem(REFRESH_TOKEN_KEY);
-            const response = await axios.post(`${Config.API_URL}/auth/refresh`, { refresh_token });
+            const response = await axios.post(`${Constants.manifest.extra.API_URL}/auth/refresh`, { refresh_token });
             const { access_token } = response.data;
             
             await AsyncStorage.setItem(ACCESS_TOKEN_KEY, access_token);
