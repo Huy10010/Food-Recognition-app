@@ -11,3 +11,5 @@ export { default as FavouritesScreen } from './FavouritesScreen'
 export { default as AddRecipeContributionScreen } from './AddRecipeContributionScreen'
 export { default as ListRecipesScreen } from './ListRecipesScreen'
 export { default as UserInfoScreen } from './UserInfoScreen'
+export { default as ChatBotScreen } from './ChatBotScreen'
+

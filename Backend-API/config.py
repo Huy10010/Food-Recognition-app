@@ -16,3 +16,6 @@ class Config:
     MAIL_PASSWORD = os.getenv('MAIL_PASSWORD', 'rpmydmudejxwwmso')
     MAIL_USE_TLS = os.getenv('MAIL_USE_TLS', 'False').lower() in ['true', '1', 't']
     MAIL_USE_SSL = os.getenv('MAIL_USE_SSL', 'True').lower() in ['true', '1', 't']
+    COZE_API_KEY = os.getenv('COZE_API_KEY')
+    COZE_BOT_ID = os.getenv('COZE_BOT_ID')
+    SPOONACULAR_API_KEY = os.getenv('SPOONACULAR_API_KEY')

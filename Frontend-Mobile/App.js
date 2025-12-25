@@ -14,6 +14,7 @@ import {
   RecipeDetailScreen,
   ContributionScreen,
   FavouritesScreen,
+  ChatBotScreen,
   AddRecipeContributionScreen,
   ListRecipesScreen,
   UserInfoScreen,
@@ -35,6 +36,11 @@ export default function App() {
           <Stack.Screen name="LoginScreen" component={LoginScreen} />
           <Stack.Screen name="RegisterScreen" component={RegisterScreen} />
           <Stack.Screen name="Dashboard" component={Dashboard} />
+          <Stack.Screen
+  name="ChatBot"
+  component={ChatBotScreen}
+/>
+
           <Stack.Screen name="ListRecipes" component={ListRecipesScreen} />
           <Stack.Screen name="Camera" component={CameraScreen} />
           <Stack.Screen name="Contribution" component={ContributionScreen} />
@@ -47,6 +53,7 @@ export default function App() {
             name="ResetPasswordScreen"
             component={ResetPasswordScreen}
           />
+          
         </Stack.Navigator>
       </NavigationContainer>
     </Provider>
