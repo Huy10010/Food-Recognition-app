@@ -1,8 +1,16 @@
 import React from 'react'
+import { BackHandler } from 'react-native'
 import { Provider } from 'react-native-paper'
 import { NavigationContainer } from '@react-navigation/native'
 import { createStackNavigator } from '@react-navigation/stack'
 import { theme } from './src/core/theme'
+
+// Polyfill BackHandler for compatibility with libraries using old API
+if (!BackHandler.removeEventListener) {
+  BackHandler.removeEventListener = (eventType, handler) => {
+    console.warn('BackHandler.removeEventListener is deprecated. Use subscription.remove() instead.');
+  };
+}
 import {
   StartScreen,
   LoginScreen,
