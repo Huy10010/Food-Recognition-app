@@ -15,10 +15,15 @@ def home():
 with app.app_context():
     db.create_all()
     # Tạo người dùng mẫu nếu chưa có
-    if not User.query.filter_by(username='admin').first():
+    user = User.query.filter_by(username='admin').first()
+    if not user:
         user = User(username='admin', email='admin@gmail.com')
         user.set_password('admin')
         db.session.add(user)
+        db.session.commit()
+    else:
+        # Update password to use pbkdf2 method
+        user.set_password('admin')
         db.session.commit()
 
     # Tạo recipes mẫu nếu chưa có

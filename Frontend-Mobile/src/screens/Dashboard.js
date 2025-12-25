@@ -246,7 +246,7 @@ const RecipeList = () => {
   return (
     <View style={styles.container}>
       <StatusBar style="dark" />
-      <Header />
+      <Header onChatPress={handleChatPress} />
 
       <View style={styles.flatListContainer}>
         <FlatList
@@ -331,11 +331,6 @@ const RecipeList = () => {
           />
         </TouchableOpacity>
         <TouchableOpacity style={styles.squareButton}
-          onPress={handleChatPress}
-        >
-          <MaterialIcons name="chat" size={30} color="#ed5c01" />
-        </TouchableOpacity>
-        <TouchableOpacity style={styles.squareButton}
           onPress={handleFavouritesPress}
         >
           <Image
@@ -356,17 +351,17 @@ const RecipeList = () => {
   );
 };
 
-const Header = () => (
+const Header = ({ onChatPress }) => (
   <SafeAreaView style={styles.headerContainer}>
     <View style={styles.header}>
       <View style={styles.searchContainer}>
         <Text style={styles.title}>Food Recognition</Text>
       </View>
-      <TouchableOpacity style={styles.avatarContainer}>
+      <TouchableOpacity style={styles.avatarContainer} onPress={onChatPress}>
+        {/* <MaterialIcons name="chat" size={24} color="#ed5c01" /> */}
         <Image
-          source={require('../assets/chef.png')}
-          style={styles.avatar}
-        />
+        source={require('../assets/logoAI.png')}
+        style = {styles.avatar}/>
       </TouchableOpacity>
     </View>
   </SafeAreaView>
