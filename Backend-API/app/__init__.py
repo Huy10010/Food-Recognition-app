@@ -77,6 +77,7 @@ def create_app():
         from app.routes.files_route import file_bp
         from app.routes.csv_route import csv_bp
         from app.routes.nutrition_user_route import nutrition_bp
+        from app.routes.chat_route import chat_bp
 
         # Import models để Flask-Migrate nhận diện
         from app.models.model import Config, AdvertisingBanners, Rating, RecipeInfo, RecipeIngredients, RecipeNutrition, RecipesContribution, RecipesFavourite, RecipeSteps, RecipeVitamin, User, CSVExportVersion
@@ -88,6 +89,7 @@ def create_app():
         app.register_blueprint(file_bp, url_prefix='/api/file')
         app.register_blueprint(nutrition_bp, url_prefix='/api/nutrition-user')
         app.register_blueprint(csv_bp, url_prefix='/api/csv')
+        app.register_blueprint(chat_bp, url_prefix='/api/chat')
         app.register_blueprint(config_bp, url_prefix='/admin/')
     
     return app

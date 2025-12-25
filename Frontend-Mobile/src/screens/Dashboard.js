@@ -10,6 +10,7 @@ import {
   ActivityIndicator,
   RefreshControl,
 } from 'react-native';
+import { MaterialIcons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
 import { useNavigation } from '@react-navigation/native';
 import axios from 'axios';
@@ -118,6 +119,10 @@ const RecipeList = () => {
 
   const handleUserInfoPress = () => {
     navigation.navigate('UserInfo');
+  };
+
+  const handleChatPress = () => {
+    navigation.navigate('ChatBot');
   };
 
   const handleRecipePress = async (recipeId) => {
@@ -324,6 +329,11 @@ const RecipeList = () => {
             source={require('../assets/camera.png')}
             style={styles.cameraIcon}
           />
+        </TouchableOpacity>
+        <TouchableOpacity style={styles.squareButton}
+          onPress={handleChatPress}
+        >
+          <MaterialIcons name="chat" size={30} color="#ed5c01" />
         </TouchableOpacity>
         <TouchableOpacity style={styles.squareButton}
           onPress={handleFavouritesPress}
