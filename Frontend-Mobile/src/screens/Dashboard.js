@@ -17,9 +17,11 @@ import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const api = {
-  async fetchDailyMealPlan() {
+  async fetchDailyMealPlan(date, calories = 2000) {
     try {
-      const response = await axios.get(`${process.env.EXPO_PUBLIC_DOMAIN}api/detect/daily-meal-plan`);
+      const response = await axios.get(`${process.env.EXPO_PUBLIC_DOMAIN}api/detect/daily-meal-plan`, {
+        params: { date, calories }
+      });
       return response.data.daily_meal_plan;
     } catch (error) {
       console.error('Error fetching daily meal plan:', error);
@@ -61,20 +63,20 @@ const RecipeList = () => {
 
       let weeklyData = storedWeeklyData ? JSON.parse(storedWeeklyData) : {};
 
-      if (Object.keys(weeklyData).length < 7) {
-        for (let i = 0; i <= 7; i++) {
-          const currentDate = new Date(startOfWeek.getTime());
-          currentDate.setDate(startOfWeek.getDate() + i);
-          const dateString = currentDate.toISOString().split('T')[0];
+      // Always fetch fresh data for all days to ensure date-specific plans
+      for (let i = 0; i <= 7; i++) {
+        const currentDate = new Date(startOfWeek.getTime());
+        currentDate.setDate(startOfWeek.getDate() + i);
+        const dateString = currentDate.toISOString().split('T')[0];
 
-          if (!weeklyData[dateString]) {
-            const dailyMealPlan = await api.fetchDailyMealPlan(targetCalories);
-            weeklyData[dateString] = dailyMealPlan;
-          }
-        }
-
-        await AsyncStorage.setItem(storageKey, JSON.stringify(weeklyData));
+        const dailyMealPlan = await api.fetchDailyMealPlan(dateString, targetCalories);
+        weeklyData[dateString] = dailyMealPlan;
       }
+
+      await AsyncStorage.setItem(storageKey, JSON.stringify({
+        ...weeklyData,
+        startOfWeek: currentStartOfWeek
+      }));
 
       setWeeklyMeals(weeklyData);
 
@@ -230,7 +232,7 @@ const RecipeList = () => {
           <MealPlanItem item={item} mealType={item.mealType} />
         )}
         keyExtractor={(item, index) =>
-          item.recipe_id ? item.recipe_id.toString() : `${item.mealType || 'meal'}_${index}`
+          item.recipe_id ? `${item.recipe_id}_${item.mealType}` : `${item.mealType || 'meal'}_${index}`
         }
         refreshControl={
           <RefreshControl
