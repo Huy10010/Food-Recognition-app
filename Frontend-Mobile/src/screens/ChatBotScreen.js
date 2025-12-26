@@ -196,7 +196,7 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: '#ed5c01',
+    color: '#49cc76',
   },
   headerSubtitle: {
     fontSize: 14,
@@ -231,7 +231,7 @@ const styles = StyleSheet.create({
     borderRadius: 18,
   },
   userBubble: {
-    backgroundColor: '#ed5c01',
+    backgroundColor: '#49cc76',
     marginLeft: 40,
   },
   botBubble: {
@@ -286,7 +286,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: '#ed5c01',
+    backgroundColor: '#49cc76',
     justifyContent: 'center',
     alignItems: 'center',
   },

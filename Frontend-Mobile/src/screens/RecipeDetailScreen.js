@@ -127,25 +127,23 @@ export default function RecipeDetail({ route }) {
     <SafeAreaView style={styles.container}>
       {/* Header căn giữa */}
       <View style={styles.header}>
-        <View style={styles.headerSide}>
-          <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
-            <MaterialIcons name="arrow-back" size={24} color="#333" />
-          </TouchableOpacity>
-        </View>
-        <View style={styles.headerTitleWrapper}>
-          <Text style={styles.headerTitle}>Dish details</Text>
-        </View>
-        <View style={styles.headerSide}>
+        <TouchableOpacity style={styles.headerButton} onPress={() => navigation.goBack()}>
+          <MaterialIcons name="arrow-back" size={24} color="#333" />
+        </TouchableOpacity>
+
+        <Text style={styles.headerTitle}>Dish details</Text>
+
+        <TouchableOpacity style={styles.headerButton} onPress={customRecipe && !customRecipe.hideFavourite ? toggleFavourite : undefined}>
           {customRecipe && !customRecipe.hideFavourite ? (
-            <TouchableOpacity style={styles.favouriteButton} onPress={toggleFavourite}>
-              <MaterialIcons
-                name={isFavourite ? 'favorite' : 'favorite-border'}
-                size={28}
-                color={isFavourite ? '#FF6B6B' : '#333'}
-              />
-            </TouchableOpacity>
-          ) : null}
-        </View>
+            <MaterialIcons
+              name={isFavourite ? 'favorite' : 'favorite-border'}
+              size={28}
+              color={isFavourite ? '#FF6B6B' : '#333'}
+            />
+          ) : (
+            <View style={styles.placeholder} />
+          )}
+        </TouchableOpacity>
       </View>
       <Image
         source={{
@@ -314,26 +312,23 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: '#EEE',
   },
-  headerSide: {
+  headerButton: {
     width: 40,
+    height: 40,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  headerTitleWrapper: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
+    borderRadius: 20,
   },
   headerTitle: {
     fontSize: 18,
     fontWeight: 'bold',
     color: '#333',
+    flex: 1,
+    textAlign: 'center',
   },
-  favouriteButton: {
-    padding: 8,
-  },
-  backButton: {
-    padding: 8,
+  placeholder: {
+    width: 28,
+    height: 28,
   },
   image: {
     width: '100%',

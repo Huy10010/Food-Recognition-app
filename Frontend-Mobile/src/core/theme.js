@@ -5,7 +5,7 @@ export const theme = {
   colors: {
     ...DefaultTheme.colors,
     text: '#000000',
-    primary: '#ed5c01',
+    primary: '#49CC76',
     secondary: '#414757',
     error: '#f13a59',
   },

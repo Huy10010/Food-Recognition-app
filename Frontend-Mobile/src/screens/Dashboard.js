@@ -360,7 +360,6 @@ const Header = ({ onChatPress }) => (
         <Text style={styles.title}>Food Recognition</Text>
       </View>
       <TouchableOpacity style={styles.avatarContainer} onPress={onChatPress}>
-        {/* <MaterialIcons name="chat" size={24} color="#ed5c01" /> */}
         <Image
         source={require('../assets/logoAI.png')}
         style = {styles.avatar}/>
@@ -417,7 +416,7 @@ const styles = StyleSheet.create({
     borderRadius: 35,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#FF7F32', // Màu nền cho nút chính
+    backgroundColor: '#49cc76', // Màu nền cho nút chính
     elevation: 4,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
@@ -733,7 +732,7 @@ const styles = StyleSheet.create({
     minWidth: 50, // Đảm bảo mỗi item có kích thước tối thiểu
   },
   selectedDay: {
-    backgroundColor: '#FF7F32', // Màu nền cam cho ngày được chọn
+    backgroundColor: '#49cc76', // Màu nền cam cho ngày được chọn
     borderRadius: 12,  // Tạo viền bo tròn cho ngày được chọn
   },
   dayText: {
@@ -776,7 +775,7 @@ const styles = StyleSheet.create({
     color: '#333',
   },
   title: {
-    color: '#ed5c01',
+    color: '#49cc76',
     fontSize: 16,
     fontWeight: 'bold',
   },

@@ -148,21 +148,15 @@ export default function CameraScreen({ navigation }) {
       </CameraView>
 
       <View style={styles.footer}>
-        {/* <TouchableOpacity style={styles.footerButton}>
-          <MaterialIcons name="photo-library" size={24} color="#ed5c01" />
-        </TouchableOpacity> */}
         <TouchableOpacity
           style={[styles.footerButton, styles.photoLibraryButton]}
           onPress={pickImageFromLibrary}
         >
-          <MaterialIcons name="photo-library" size={24} color="#ed5c01" style={styles.imageLibrary}/>
+          <MaterialIcons name="photo-library" size={24} color="#49cc76" style={styles.imageLibrary}/>
         </TouchableOpacity>
         <TouchableOpacity style={styles.captureButton} onPress={takePhoto}>
           <View style={styles.captureButtonInner} />
         </TouchableOpacity>
-        {/* <TouchableOpacity style={styles.footerButton} onPress={toggleCameraType}>
-          <MaterialIcons name="refresh" size={24} color="#ed5c01" />
-        </TouchableOpacity> */}
       </View>
 
       <Modal
@@ -224,7 +218,7 @@ const styles = StyleSheet.create({
     marginRight: 10,
   },
   title: {
-    color: '#ed5c01',
+    color: '#49cc76',
     fontSize: 18,
     fontWeight: 'bold',
   },
