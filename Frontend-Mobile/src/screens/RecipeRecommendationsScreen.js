@@ -36,7 +36,7 @@ export default function RecipeRecommendations({ route, navigation }) {
     }
 
     try {
-      const accessToken = await AsyncStorage.getItem('accessToken');
+      const accessToken = await AsyncStorage.getItem('access_token');
 
       const response = await axios.post(
         `${process.env.EXPO_PUBLIC_DOMAIN}/api/detect/recommend-recipes-spoonacular`,
@@ -106,34 +106,43 @@ export default function RecipeRecommendations({ route, navigation }) {
     <TouchableOpacity
       style={styles.recipeCard}
       onPress={() => handleRecipePress(item)}
+      activeOpacity={0.9}
     >
-      <Image
-        source={{
-          uri: item.image || null,
-        }}
-        style={styles.recipeImage}
-        resizeMode="cover"
-      />
-      <View style={styles.recipeGradient} />
-      <View style={styles.recipeInfo}>
+      <View style={styles.imageContainer}>
+        <Image
+          source={{
+            uri: item.image || null,
+          }}
+          style={styles.recipeImage}
+          resizeMode="cover"
+          defaultSource={require('../assets/food-placeholder.png')}
+        />
+        <View style={styles.imageOverlay} />
+      </View>
+
+      <View style={styles.contentContainer}>
         <Text style={styles.recipeTitle} numberOfLines={2}>
           {item.title || item.name_recipe}
         </Text>
-        <View style={styles.recipeMetaData}>
-          <View style={styles.metaItem}>
-            <MaterialIcons name="restaurant" size={16} color="#FFF" />
-            <Text style={styles.metaText}>
-              {item.cookingMinutes ? `${item.cookingMinutes} min` : (item.type || 'Recipe')}
+
+        <View style={styles.recipeMeta}>
+          <View style={styles.caloriesContainer}>
+            <MaterialIcons name="bolt" size={14} color="#FF6B35" />
+            <Text style={styles.caloriesText}>
+              {item.calories || item.nutrition?.calories || '250'} kcal
             </Text>
           </View>
-          <View style={styles.statusBadge}>
-            <MaterialIcons name="check-circle" size={16} color="#4CAF50" />
+
+          <View style={styles.timeContainer}>
+            <Text style={styles.timeText}>
+              {item.cookingMinutes ? `${item.cookingMinutes} min` : '30 min'}
+            </Text>
           </View>
         </View>
-      </View>
-      <View style={styles.summaryContainer}>
-        <Text style={styles.summaryText} numberOfLines={2}>
-          {item.summary || 'Delicious recipe from Spoonacular'}
+
+
+        <Text style={styles.recipeSummary} numberOfLines={2}>
+          {item.summary ? item.summary.replace(/<[^>]*>/g, '') : 'A delicious and nutritious meal option for you'}
         </Text>
       </View>
     </TouchableOpacity>
@@ -275,68 +284,119 @@ const styles = StyleSheet.create({
   recipeCard: {
     width: CARD_WIDTH,
     backgroundColor: '#FFF',
-    borderRadius: 12,
+    borderRadius: 20,
     margin: CARD_MARGIN,
-    shadowColor: '#000',
+    shadowColor: '#49CC76',
     shadowOffset: {
       width: 0,
-      height: 2,
+      height: 4,
     },
-    shadowOpacity: 0.1,
-    shadowRadius: 3.84,
-    elevation: 5,
+    shadowOpacity: 0.15,
+    shadowRadius: 8,
+    elevation: 8,
     overflow: 'hidden',
+    borderWidth: 2,
+    borderColor: 'rgba(73, 204, 118, 0.4)',
+  },
+  imageContainer: {
+    position: 'relative',
+    width: '100%',
+    height: 140,
   },
   recipeImage: {
     width: '100%',
-    height: 120,
+    height: '100%',
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
   },
-  recipeGradient: {
+  imageOverlay: {
     position: 'absolute',
-    bottom: 0,
+    top: 0,
     left: 0,
     right: 0,
-    height: '50%',
-    backgroundColor: 'rgba(0,0,0,0.5)',
-  },
-  recipeInfo: {
-    position: 'absolute',
     bottom: 0,
-    left: 0,
-    right: 0,
-    padding: 12,
+    backgroundColor: 'rgba(73, 204, 118, 0.1)',
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+  },
+  favoriteBadge: {
+    position: 'absolute',
+    top: 10,
+    right: 10,
+    backgroundColor: 'rgba(255, 255, 255, 0.9)',
+    borderRadius: 16,
+    padding: 6,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
+  },
+  contentContainer: {
+    padding: 16,
   },
   recipeTitle: {
-    fontSize: 14,
+    fontSize: 16,
     fontWeight: 'bold',
-    color: '#FFF',
-    marginBottom: 8,
+    color: '#2D3436',
+    marginBottom: 12,
+    lineHeight: 20,
   },
-  recipeMetaData: {
+  recipeMeta: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    marginBottom: 12,
   },
-  metaItem: {
+  caloriesContainer: {
     flexDirection: 'row',
     alignItems: 'center',
   },
-  metaText: {
-    color: '#FFF',
-    marginLeft: 4,
+  caloriesText: {
     fontSize: 12,
-    textTransform: 'capitalize',
+    color: '#FF6B35',
+    fontWeight: '600',
+    marginLeft: 4,
   },
-  statusBadge: {
-    backgroundColor: 'rgba(255,255,255,0.2)',
-    padding: 4,
+  ratingContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  ratingText: {
+    fontSize: 12,
+    color: '#666',
+    fontWeight: '600',
+    marginLeft: 4,
+  },
+  tagsContainer: {
+    flexDirection: 'row',
+    marginBottom: 12,
+  },
+  tag: {
+    backgroundColor: '#FFF8F3',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(73, 204, 118, 0.2)',
+    marginRight: 8,
+  },
+  tagText: {
+    fontSize: 10,
+    color: '#49CC76',
+    fontWeight: '600',
+  },
+  difficultyBadge: {
+    backgroundColor: '#49CC76',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
     borderRadius: 12,
   },
-  summaryContainer: {
-    padding: 8,
-    backgroundColor: '#FFF',
+  difficultyText: {
+    fontSize: 10,
+    color: '#FFF',
+    fontWeight: 'bold',
   },
-  summaryText: {
+  recipeSummary: {
     fontSize: 12,
     color: '#666',
     lineHeight: 16,

@@ -91,7 +91,7 @@ export default function RecipeDetail({ route }) {
     try {
       const token = await AsyncStorage.getItem('access_token');
       const response = await axios.post(
-        `${process.env.EXPO_PUBLIC_DOMAIN}api/recipe/${recipeId}/favourite`,
+        `${process.env.EXPO_PUBLIC_DOMAIN}/api/recipe/${recipeId}/favourite`,
         {},
         {
           headers: { Authorization: `Bearer ${token}` },
@@ -133,28 +133,37 @@ export default function RecipeDetail({ route }) {
 
         <Text style={styles.headerTitle}>Dish details</Text>
 
-        <TouchableOpacity style={styles.headerButton} onPress={customRecipe && !customRecipe.hideFavourite ? toggleFavourite : undefined}>
-          {customRecipe && !customRecipe.hideFavourite ? (
-            <MaterialIcons
-              name={isFavourite ? 'favorite' : 'favorite-border'}
-              size={28}
-              color={isFavourite ? '#FF6B6B' : '#333'}
-            />
-          ) : (
-            <View style={styles.placeholder} />
-          )}
+        <TouchableOpacity
+          style={styles.headerButton}
+          onPress={customRecipe && !customRecipe.hideFavourite ? toggleFavourite : () => {}}
+        >
+          <MaterialIcons
+            name={isFavourite ? 'favorite' : 'favorite-border'}
+            size={28}
+            color={isFavourite ? '#FF6B6B' : (customRecipe && !customRecipe.hideFavourite ? '#333' : '#CCC')}
+          />
         </TouchableOpacity>
       </View>
-      <Image
-        source={{
-          uri: displayRecipe.image
-            ? (isSpoonacularRecipe ? displayRecipe.image : `${process.env.EXPO_PUBLIC_DOMAIN}/api/file/get-file/recipes/${displayRecipe.image}`)
-            : null
-        }}
-        style={styles.image}
-        defaultSource={require('../assets/food-placeholder.png')}
-      />
-      <Text style={styles.title}>{displayRecipe.title || displayRecipe.name_recipe}</Text>
+
+      {/* Image with overlay */}
+      <View style={styles.imageContainer}>
+        <Image
+          source={{
+            uri: displayRecipe.image
+              ? (isSpoonacularRecipe ? displayRecipe.image : `${process.env.EXPO_PUBLIC_DOMAIN}/api/file/get-file/recipes/${displayRecipe.image}`)
+              : null
+          }}
+          style={styles.image}
+          defaultSource={require('../assets/food-placeholder.png')}
+        />
+        <View style={styles.imageOverlay} />
+      </View>
+
+      {/* Title section with overlay effect */}
+      <View style={styles.titleContainer}>
+        <Text style={styles.title}>{displayRecipe.title || displayRecipe.name_recipe}</Text>
+        <Text style={styles.subtitle}>Delicious and nutritious meal</Text>
+      </View>
 
       {/* Tab Navigation */}
       <View style={styles.tabNavigation}>
@@ -165,7 +174,9 @@ export default function RecipeDetail({ route }) {
           ]}
           onPress={() => handleTabPress('ingredients')}
         >
-          <Text style={styles.tabText}>Ingredients</Text>
+          <Text style={[styles.tabText, activeTab === 'ingredients' && styles.activeTabText]}>
+            🍎 Ingredients
+          </Text>
         </TouchableOpacity>
         <TouchableOpacity
           style={[
@@ -174,7 +185,9 @@ export default function RecipeDetail({ route }) {
           ]}
           onPress={() => handleTabPress('nutrition')}
         >
-          <Text style={styles.tabText}>Nutrition</Text>
+          <Text style={[styles.tabText, activeTab === 'nutrition' && styles.activeTabText]}>
+            🥗 Nutrition
+          </Text>
         </TouchableOpacity>
         <TouchableOpacity
           style={[
@@ -183,7 +196,9 @@ export default function RecipeDetail({ route }) {
           ]}
           onPress={() => handleTabPress('instructions')}
         >
-          <Text style={styles.tabText}>Instructions</Text>
+          <Text style={[styles.tabText, activeTab === 'instructions' && styles.activeTabText]}>
+            👨‍🍳 Instructions
+          </Text>
         </TouchableOpacity>
       </View>
 
@@ -300,7 +315,7 @@ export default function RecipeDetail({ route }) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F8F9FA',
+    backgroundColor: '#FAFAFA',
   },
   header: {
     flexDirection: 'row',
@@ -310,7 +325,12 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     backgroundColor: '#FFF',
     borderBottomWidth: 1,
-    borderBottomColor: '#EEE',
+    borderBottomColor: '#F0F0F0',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
   },
   headerButton: {
     width: 40,
@@ -318,11 +338,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 20,
+    backgroundColor: '#F8F9FA',
   },
   headerTitle: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: '#333',
+    color: '#2D3436',
     flex: 1,
     textAlign: 'center',
   },
@@ -330,97 +351,191 @@ const styles = StyleSheet.create({
     width: 28,
     height: 28,
   },
+  imageContainer: {
+    position: 'relative',
+    width: '100%',
+    height: 280,
+  },
   image: {
     width: '100%',
-    height: 300,
+    height: '100%',
+  },
+  imageOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(73, 204, 118, 0.15)',
+  },
+  titleContainer: {
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+    backgroundColor: '#FFF',
+    marginTop: -20,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: -2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 5,
   },
   title: {
     fontSize: 24,
     fontWeight: 'bold',
-    marginVertical: 16,
-    paddingHorizontal: 16,
+    color: '#2D3436',
+    textAlign: 'center',
+    marginBottom: 8,
+  },
+  subtitle: {
+    fontSize: 14,
+    color: '#666',
+    textAlign: 'center',
   },
   tabNavigation: {
     flexDirection: 'row',
-    borderBottomWidth: 1,
-    borderBottomColor: '#E5E5E5',
+    backgroundColor: '#FFF',
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
   },
   tabItem: {
     flex: 1,
     paddingVertical: 12,
     alignItems: 'center',
+    borderRadius: 16,
+    marginHorizontal: 4,
   },
   activeTab: {
-    borderBottomWidth: 2,
-    borderBottomColor: '#FF6B6B',
+    backgroundColor: '#49CC76',
+    shadowColor: '#49CC76',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
+    elevation: 3,
   },
   tabText: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: '#333',
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#666',
+  },
+  activeTabText: {
+    color: '#FFF',
   },
   tabContent: {
     flex: 1,
-    paddingHorizontal: 16,
-    paddingVertical: 24,
+    backgroundColor: '#FFF',
+    paddingHorizontal: 20,
+    paddingTop: 24,
+    paddingBottom: 40,
   },
   section: {
-    marginVertical: 12,
+    marginBottom: 20,
+  },
+  sectionTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#2D3436',
+    marginBottom: 16,
+    marginTop: 8,
   },
   ingredientItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginVertical: 6,
+    backgroundColor: '#F8F9FA',
+    padding: 16,
+    borderRadius: 12,
+    marginBottom: 8,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 2,
+    elevation: 1,
   },
   ingredientBadge: {
-    backgroundColor: '#F0F0F0',
+    backgroundColor: '#49CC76',
     paddingHorizontal: 12,
-    paddingVertical: 4,
+    paddingVertical: 6,
     borderRadius: 16,
-    marginRight: 12,
-    width: 120,
+    marginRight: 16,
+    minWidth: 80,
+    alignItems: 'center',
   },
   ingredientAmount: {
     fontSize: 14,
     fontWeight: 'bold',
+    color: '#FFF',
   },
   ingredientUnit: {
-    fontSize: 14,
-    color: '#666',
+    fontSize: 12,
+    color: '#E8F5E9',
+    marginTop: 2,
   },
   ingredientName: {
     fontSize: 16,
+    color: '#2D3436',
+    fontWeight: '500',
+    flex: 1,
   },
   nutrientItem: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginVertical: 6,
+    backgroundColor: '#F8F9FA',
+    padding: 16,
+    borderRadius: 12,
+    marginBottom: 8,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 2,
+    elevation: 1,
   },
   nutrientName: {
     fontSize: 16,
+    color: '#2D3436',
+    fontWeight: '500',
     flex: 1,
   },
   nutrientAmount: {
     fontSize: 16,
     fontWeight: 'bold',
-    marginHorizontal: 8,
+    color: '#49CC76',
+    marginRight: 8,
   },
   nutrientPercentage: {
     fontSize: 14,
     color: '#666',
+    fontWeight: '500',
   },
   instructionItem: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    marginVertical: 12,
+    backgroundColor: '#F8F9FA',
+    padding: 16,
+    borderRadius: 12,
+    marginBottom: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 2,
+    elevation: 1,
   },
   instructionNumber: {
-    backgroundColor: '#FF6B6B',
+    backgroundColor: '#49CC76',
     borderRadius: 20,
     paddingHorizontal: 12,
-    paddingVertical: 4,
-    marginRight: 12,
+    paddingVertical: 8,
+    marginRight: 16,
+    minWidth: 40,
+    alignItems: 'center',
+    shadowColor: '#49CC76',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
+    elevation: 3,
   },
   instructionNumberText: {
     fontSize: 16,
@@ -429,24 +544,41 @@ const styles = StyleSheet.create({
   },
   instructionText: {
     fontSize: 16,
+    color: '#2D3436',
+    lineHeight: 24,
     flex: 1,
   },
   emptyText: {
     fontSize: 16,
     color: '#666',
     textAlign: 'center',
-    marginTop: 20,
+    marginTop: 40,
     fontStyle: 'italic',
   },
   errorContainer: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
+    backgroundColor: '#FAFAFA',
   },
   errorText: {
-    color: 'red',
+    color: '#E74C3C',
     fontSize: 16,
     padding: 16,
     textAlign: 'center',
+    backgroundColor: '#FFF',
+    borderRadius: 12,
+    padding: 20,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#FAFAFA',
   },
 });
