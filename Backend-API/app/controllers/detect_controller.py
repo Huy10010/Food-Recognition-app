@@ -648,45 +648,28 @@ def get_meal_plan_from_spoonacular(target_calories=2000):
         logging.error(f"Error getting meal plan from Spoonacular: {str(e)}")
         return jsonify({'error': 'Unable to generate meal plan from external source'}), 500
 
-def get_daily_meal_plan(default_calories=2000):
+def get_daily_meal_plan(date=None, calories=2000):
     try:
         # Set to admin user for simplicity (no authentication required)
         current_user_id = 1
-        target_calories = default_calories  # Use default calories
+        target_calories = calories  # Use default calories
 
-        # Lấy tất cả các công thức từ cơ sở dữ liệu (không cần approved)
-        recipes = db.session.query(RecipeInfo).all()
+        # Lấy tất cả các công thức đã được chấp nhận từ cơ sở dữ liệu
+        accepted_recipes = db.session.query(RecipeInfo).join(RecipesContribution).filter(
+            RecipesContribution.accept_contribution == True,
+            RecipeInfo.status == 'Published'
+        ).all()
 
-        if not recipes:
-            # Fallback to Spoonacular API if no recipes in database
+        if not accepted_recipes or len(accepted_recipes) < 3:
+            # Fallback to Spoonacular API if not enough recipes in database
             return get_meal_plan_from_spoonacular(target_calories)
 
         # Chuyển đổi các công thức thành danh sách từ điển
-        recipes = [{col: getattr(recipe, col) for col in recipe.__table__.columns.keys()} for recipe in recipes]
+        recipes = [{col: getattr(recipe, col) for col in recipe.__table__.columns.keys()} for recipe in accepted_recipes]
 
-        # Lọc các công thức theo loại bữa ăn
-        breakfast_recipes = [recipe for recipe in recipes if recipe['type'] and 'breakfast' in recipe['type'].lower()]
-        lunch_recipes = [recipe for recipe in recipes if recipe['type'] and 'lunch' in recipe['type'].lower()]
-        dinner_recipes = [recipe for recipe in recipes if recipe['type'] and 'dinner' in recipe['type'].lower()]
-
-        # Nếu không có recipes theo loại, sử dụng tất cả recipes và phân loại tự động
-        if not breakfast_recipes:
-            breakfast_recipes = recipes[:1] if recipes else []
-        if not lunch_recipes:
-            lunch_recipes = recipes[1:2] if len(recipes) > 1 else recipes[:1] if recipes else []
-        if not dinner_recipes:
-            dinner_recipes = recipes[2:3] if len(recipes) > 2 else recipes[:1] if recipes else []
-
-        # Kiểm tra tính sẵn có của mỗi loại bữa ăn
-        if not breakfast_recipes:
-            # Fallback to Spoonacular API
-            return get_meal_plan_from_spoonacular(target_calories)
-        if not lunch_recipes:
-            # Fallback to Spoonacular API
-            return get_meal_plan_from_spoonacular(target_calories)
-        if not dinner_recipes:
-            # Fallback to Spoonacular API
-            return get_meal_plan_from_spoonacular(target_calories)
+        # Use all available recipes and randomly select for each meal type
+        # This gives maximum variety from user-contributed recipes
+        available_recipes = recipes.copy()
 
         # Hàm lấy thông tin dinh dưỡng từ bảng RecipeNutrition
         def get_nutrition_info(recipe_id):
@@ -711,6 +694,13 @@ def get_daily_meal_plan(default_calories=2000):
         def calculate_total_calories(meals):
             return sum(meal['calories'] for meal in meals)
 
+        # Set random seed based on date for consistent results per day
+        if date:
+            # Use date as seed for consistent but different plans per day
+            import hashlib
+            seed = int(hashlib.md5(date.encode()).hexdigest(), 16) % (2**32)
+            random.seed(seed)
+
         # Biến để theo dõi kế hoạch bữa ăn gần nhất với target_calories
         best_meal_plan = None
         smallest_calorie_diff = float('inf')
@@ -720,10 +710,12 @@ def get_daily_meal_plan(default_calories=2000):
         iterations = 0
 
         while iterations < max_iterations:
-            # Chọn ngẫu nhiên công thức cho các bữa ăn
-            breakfast = random.choice(breakfast_recipes)
-            lunch = random.choice(lunch_recipes)
-            dinner = random.choice(dinner_recipes)
+            # Chọn ngẫu nhiên công thức cho các bữa ăn từ tất cả recipes có sẵn
+            # Đảm bảo không có món trùng lặp trong cùng một ngày
+            selected_recipes = random.sample(available_recipes, 3)
+            breakfast = selected_recipes[0]
+            lunch = selected_recipes[1]
+            dinner = selected_recipes[2]
 
             # Lấy thông tin dinh dưỡng cho từng bữa ăn
             breakfast_nutrition = get_nutrition_info(breakfast['id_recipe'])

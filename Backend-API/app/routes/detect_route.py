@@ -267,6 +267,22 @@ def recommend_by_keyword_view(keyword):
     'tags': ['Meal Planning'],
     'summary': 'Get Daily Meal Plan',
     'description': 'Generate a nutritious meal plan for one day ensuring sufficient calorie intake.',
+    'parameters': [
+        {
+            'name': 'date',
+            'in': 'query',
+            'type': 'string',
+            'description': 'Date for the meal plan (YYYY-MM-DD)',
+            'example': '2025-12-25'
+        },
+        {
+            'name': 'calories',
+            'in': 'query',
+            'type': 'integer',
+            'description': 'Target calories for the meal plan',
+            'example': 2000
+        }
+    ],
     'responses': {
         200: {
             'description': 'Daily meal plan generated successfully.',
@@ -330,4 +346,6 @@ def recommend_by_keyword_view(keyword):
     }
 })
 def daily_meal_plan_view():
-    return get_daily_meal_plan()
+    date = request.args.get('date')
+    calories = request.args.get('calories', 2000, type=int)
+    return get_daily_meal_plan(date, calories)
