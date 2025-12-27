@@ -20,10 +20,6 @@ import { useLocation, Route, Routes, Navigate } from "react-router-dom";
 // reactstrap components
 import { Container, Row } from "reactstrap";
 
-// core components
-import AuthNavbar from "components/Navbars/AuthNavbar.js";
-import AuthFooter from "components/Footers/AuthFooter.js";
-
 import routes from "routes.js";
 
 const Auth = (props) => {
@@ -57,7 +53,6 @@ const Auth = (props) => {
   return (
     <>
       <div className="main-content" ref={mainContent}>
-        <AuthNavbar />
         <div className="header bg-gradient-warning py-7 py-lg-8">
           <Container>
             <div className="header-body text-center mb-7">
@@ -89,7 +84,6 @@ const Auth = (props) => {
           </Row>
         </Container>
       </div>
-      <AuthFooter />
     </>
   );
 };

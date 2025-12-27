@@ -27,11 +27,11 @@ const Header = () => {
         });
 
         if (!response.ok) {
-          throw new Error("Network response was not ok");
+          throw new Error(`Network response was not ok: ${response.status}`);
         }
 
         const data = await response.json();
-        console.log(data);
+        console.log('Admin statistics data:', data);
         setStats({
           totalRecipes: data.total_recipes,
           totalUsers: data.total_users,

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
-import ChefLogo from '../assets/img/theme/chef.png';
+import ChefLogo from '../assets/img/brand/Logo.png';
 import {
   Button,
   Card,
@@ -63,7 +63,7 @@ const Login = () => {
       <Card className="bg-gradient-primary shadow-lg border-0" style={{ borderRadius: '20px' }}>
         <CardBody className="px-lg-5 py-lg-5">
           <div className="text-center text-white mb-4">
-            <img src={ChefLogo} alt="Chef Logo" className="mb-3" style={{width: '90px', height: '90px', borderRadius: '50%', boxShadow: '0 6px 12px rgba(0,0,0,0.2)', border: '3px solid rgba(255,255,255,0.3)'}} />
+            <img src={ChefLogo} alt="Chef Logo" className="mb-2" style={{width: '100px', height: '100px', borderRadius: '50%', boxShadow: '0 6px 12px rgba(0,0,0,0.2)', border: '3px solid rgba(255,255,255,0.3)'}} />
             <h2>Welcome back!</h2>
             <small>Admin dashboard</small>
           </div>

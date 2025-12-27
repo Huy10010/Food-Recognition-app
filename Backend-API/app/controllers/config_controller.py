@@ -93,10 +93,9 @@ def get_statistics():
     # Tổng số contribution (loại trừ contribution của userid 1)
     total_contributions = RecipesContribution.query.filter(RecipesContribution.id_user != 1).count()
 
-    # Tổng số contribution chưa được duyệt (loại trừ contribution của userid 1)
+    # Tổng số contributions chưa được duyệt (accept_contribution == False)
     total_unapproved_contributions = RecipesContribution.query.filter(
-        (RecipesContribution.accept_contribution == False) & 
-        (RecipesContribution.id_user != 1)
+        RecipesContribution.accept_contribution == False
     ).count()
 
     # Trả về dữ liệu dưới dạng JSON
@@ -137,4 +136,3 @@ def get_monthly_contributions():
 
     except Exception as e:
         return jsonify({"error": str(e)}), 500
-
