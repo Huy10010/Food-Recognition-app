@@ -461,7 +461,7 @@ const AddRecipeContributionScreen = () => {
                 </View>
 
                 <View style={styles.nutritionRow}>
-                  <Text style={styles.nutritionLabel}>Sugar (g)</Text>
+                  <Text style={styles.nutritionLabel}>Sugar  (g)</Text>
                   <TextInput
                     style={styles.nutritionInput}
                     placeholder="0"

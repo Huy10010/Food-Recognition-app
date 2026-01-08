@@ -132,7 +132,7 @@ const AddRecipe = () => {
       });
       const data = await response.json();
       if (response.ok) {
-        setSuccess("Thêm thành công! ID: " + data.recipe_id);
+        setSuccess("Thêm thành công!");
         setName(""); setSummary(""); setType("Dessert"); setStatus("Published");
         setImageFile(null); setImagePreview(null);
         setIngredients([ { ...defaultIngredient } ]);

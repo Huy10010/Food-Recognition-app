@@ -131,10 +131,6 @@ export default function CameraScreen({ navigation }) {
             style={styles.backIcon}
           />
         </TouchableOpacity>
-        <View style={styles.profileContainer}>
-          <Text style={styles.title}>Recognition Camera</Text>
-          {/* <Image source={require('../assets/chef.png')} style={styles.profileImage} /> */}
-        </View>
       </View>
 
       <CameraView

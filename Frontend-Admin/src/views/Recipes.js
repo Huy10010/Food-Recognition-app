@@ -19,11 +19,12 @@ import Header from "components/Headers/HeaderRecipeList.js";
 const Recipes = () => {
   const [data, setData] = useState([]);
   const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage] = useState(10);
+  const [itemsPerPage] = useState(5);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [totalPages, setTotalPages] = useState(1);
   const [searchKeyword, setSearchKeyword] = useState('');
+  const [sortOrder, setSortOrder] = useState('name_asc');
   const [hoveredImage, setHoveredImage] = useState(null);
   const [popupPosition, setPopupPosition] = useState({ top: 0, left: 0 });
   const apiDomain = process.env.REACT_APP_PUBLIC_DOMAIN;
@@ -43,12 +44,12 @@ const Recipes = () => {
     }
   };
 
-  const fetchData = async (page = 1, limit = itemsPerPage, keyword = '') => {
+  const fetchData = async (page = 1, limit = itemsPerPage, keyword = '', sort = sortOrder) => {
     setLoading(true);
     setError(null);
     try {
       const response = await fetch(
-        `${apiDomain}/api/recipe/?page=${page}&limit=${limit}&search=${keyword}`
+        `${apiDomain}/api/recipe/?page=${page}&limit=${limit}&search=${keyword}&sort=${sort}`
       );
       if (!response.ok) {
         throw new Error("Lỗi khi lấy dữ liệu");
@@ -65,8 +66,8 @@ const Recipes = () => {
   };
 
   useEffect(() => {
-    fetchData(currentPage, itemsPerPage, searchKeyword);
-  }, [currentPage, itemsPerPage, searchKeyword]);
+    fetchData(currentPage, itemsPerPage, searchKeyword, sortOrder);
+  }, [currentPage, itemsPerPage, searchKeyword, sortOrder]);
 
   const paginate = (pageNumber) => {
     setCurrentPage(pageNumber);
@@ -87,6 +88,11 @@ const Recipes = () => {
 
   const handleSearchChange = (event) => {
     setSearchKeyword(event.target.value);
+    setCurrentPage(1);
+  };
+
+  const handleSortChange = (event) => {
+    setSortOrder(event.target.value);
     setCurrentPage(1);
   };
 
@@ -138,13 +144,24 @@ const Recipes = () => {
                     Add Recipe
                   </Button>
                 </div>
-                <Input
-                  type="text"
-                  placeholder="Search..."
-                  value={searchKeyword}
-                  onChange={handleSearchChange}
-                  className="mt-3"
-                />
+                <div className="d-flex justify-content-between mt-3">
+                  <Input
+                    type="text"
+                    placeholder="Search..."
+                    value={searchKeyword}
+                    onChange={handleSearchChange}
+                    style={{ flex: 1, marginRight: '10px' }}
+                  />
+                  <Input
+                    type="select"
+                    value={sortOrder}
+                    onChange={handleSortChange}
+                    style={{ width: '200px' }}
+                  >
+                    <option value="name_asc">Sort A-Z</option>
+                    <option value="name_desc">Sort Z-A</option>
+                  </Input>
+                </div>
               </CardHeader>
 
               {/* Table */}
@@ -198,7 +215,16 @@ const Recipes = () => {
                             </Media>
                           </td>
                           <td>{item.status}</td>
-                          <td>{item.summary}</td>
+                          <td>
+                            <div style={{
+                              maxWidth: '300px',
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                              whiteSpace: 'nowrap'
+                            }} title={item.summary}>
+                              {item.summary}
+                            </div>
+                          </td>
                           <td>
                             <Button color="primary" size="sm" onClick={() => handleUpdateRecipe(item.id_recipe)}>
                               Update

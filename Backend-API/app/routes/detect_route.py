@@ -263,10 +263,11 @@ def recommend_by_keyword_view(keyword):
     return recommend_recipes_by_labels([keyword])
 
 @detect_bp.route('/daily-meal-plan', methods=['GET'])
+@jwt_required()
 @swag_from({
     'tags': ['Meal Planning'],
     'summary': 'Get Daily Meal Plan',
-    'description': 'Generate a nutritious meal plan for one day ensuring sufficient calorie intake.',
+    'description': 'Generate a nutritious meal plan for one day ensuring sufficient calorie intake based on user\'s calorie goal.',
     'parameters': [
         {
             'name': 'date',
@@ -274,13 +275,6 @@ def recommend_by_keyword_view(keyword):
             'type': 'string',
             'description': 'Date for the meal plan (YYYY-MM-DD)',
             'example': '2025-12-25'
-        },
-        {
-            'name': 'calories',
-            'in': 'query',
-            'type': 'integer',
-            'description': 'Target calories for the meal plan',
-            'example': 2000
         }
     ],
     'responses': {
@@ -347,5 +341,4 @@ def recommend_by_keyword_view(keyword):
 })
 def daily_meal_plan_view():
     date = request.args.get('date')
-    calories = request.args.get('calories', 2000, type=int)
-    return get_daily_meal_plan(date, calories)
+    return get_daily_meal_plan(date)
