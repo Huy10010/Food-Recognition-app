@@ -259,14 +259,17 @@ def update_recipe(id_recipe):
 @jwt_required()
 def delete_recipe(id_recipe):
     try:
-        
         # Xóa recipe
         recipe = RecipeInfo.query.filter_by(id_recipe=id_recipe).first()
         if not recipe:
             return jsonify({'error': 'Recipe not found'}), 404
 
-        # Xóa các nguyên liệu, dinh dưỡng và bước
-        RecipeVitamin.query.filter_by(id_nutrition=RecipeNutrition.query.filter_by(id_recipe=id_recipe).first().id_nutrition).delete()
+        nutrition = RecipeNutrition.query.filter_by(id_recipe=id_recipe).first()
+        if nutrition:
+            RecipeVitamin.query.filter_by(id_nutrition=nutrition.id_nutrition).delete()
+
+        # Xóa các bản ghi phụ thuộc trước
+        RecipesFavourite.query.filter_by(id_recipe=id_recipe).delete()
         RecipeIngredients.query.filter_by(id_recipe=id_recipe).delete()
         RecipeNutrition.query.filter_by(id_recipe=id_recipe).delete()
         RecipeSteps.query.filter_by(id_recipe=id_recipe).delete()
@@ -322,11 +325,15 @@ def get_recipes():
     page = request.args.get('page', 1, type=int)
     limit = request.args.get('limit', 10, type=int)
     search = request.args.get('search', '', type=str)
-
+    sort = request.args.get('sort', 'name_asc', type=str)
     query = RecipeInfo.query
     if search:
         query = query.filter(RecipeInfo.name_recipe.like(f'%{search}%'))
 
+    if sort == 'name_asc':
+        query = query.order_by(RecipeInfo.name_recipe.asc())
+    elif sort == 'name_desc':
+        query = query.order_by(RecipeInfo.name_recipe.desc())
     recipes = query.paginate(page=page, per_page=limit, error_out=False)
 
     recipes_data = []

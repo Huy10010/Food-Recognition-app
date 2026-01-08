@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   View,
   FlatList,
@@ -10,6 +10,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   Image,
+  AppState,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useNavigation } from '@react-navigation/native';
@@ -18,17 +19,109 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { MaterialIcons } from '@expo/vector-icons';
 
 export default function ChatBotScreen() {
-  const [messages, setMessages] = useState([
-    {
-      id: '1',
-      text: 'Hello! I\'m your food assistant. Ask me anything about recipes, nutrition, or cooking tips!',
-      isUser: false,
-    },
-  ]);
+  const [messages, setMessages] = useState([]);
   const [inputText, setInputText] = useState('');
   const [loading, setLoading] = useState(false);
   const flatListRef = useRef(null);
   const navigation = useNavigation();
+  const appState = useRef(AppState.currentState);
+  const [userId, setUserId] = useState(null);
+
+  const getUserId = async () => {
+    try {
+      const token = await AsyncStorage.getItem('access_token');
+      if (token) {
+        // Decode JWT to get user ID (simple decode, not secure but for client-side)
+        const payload = JSON.parse(atob(token.split('.')[1]));
+        return payload.sub || payload.id_user || payload.user_id;
+      }
+    } catch (error) {
+      console.error('Error getting user ID:', error);
+    }
+    return null;
+  };
+
+  const getChatMessagesKey = () => {
+    return userId ? `chat_messages_${userId}` : 'chat_messages';
+  };
+
+  const saveMessages = async (msgs) => {
+    try {
+      const key = getChatMessagesKey();
+      await AsyncStorage.setItem(key, JSON.stringify(msgs));
+    } catch (error) {
+      console.error('Error saving messages:', error);
+    }
+  };
+
+  const loadMessages = async () => {
+    try {
+      const key = getChatMessagesKey();
+      const savedMessages = await AsyncStorage.getItem(key);
+      if (savedMessages) {
+        setMessages(JSON.parse(savedMessages));
+      } else {
+        // If no saved messages, set initial message
+        const initialMessages = [
+          {
+            id: '1',
+            text: 'Hello! I\'m your food assistant. Ask me anything about recipes, nutrition, or cooking tips!',
+            isUser: false,
+          },
+        ];
+        setMessages(initialMessages);
+        saveMessages(initialMessages);
+      }
+    } catch (error) {
+      console.error('Error loading messages:', error);
+      // Fallback to initial message
+      const initialMessages = [
+        {
+          id: '1',
+          text: 'Hello! I\'m your food assistant. Ask me anything about recipes, nutrition, or cooking tips!',
+          isUser: false,
+        },
+      ];
+      setMessages(initialMessages);
+    }
+  };
+
+  const clearMessages = async () => {
+    try {
+      const key = getChatMessagesKey();
+      await AsyncStorage.removeItem(key);
+    } catch (error) {
+      console.error('Error clearing messages:', error);
+    }
+  };
+
+  useEffect(() => {
+    const initializeUser = async () => {
+      const id = await getUserId();
+      setUserId(id);
+    };
+    initializeUser();
+  }, []);
+
+  useEffect(() => {
+    if (userId !== null) {
+      loadMessages();
+    }
+  }, [userId]);
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', nextAppState => {
+      if (appState.current === 'active' && nextAppState === 'background') {
+        // App is going to background, clear messages
+        clearMessages();
+      }
+      appState.current = nextAppState;
+    });
+
+    return () => {
+      subscription?.remove();
+    };
+  }, [userId]);
 
   const sendMessage = async () => {
     if (!inputText.trim() || loading) return;
@@ -39,7 +132,11 @@ export default function ChatBotScreen() {
       isUser: true,
     };
 
-    setMessages(prev => [...prev, userMessage]);
+    setMessages(prev => {
+      const newMsgs = [...prev, userMessage];
+      saveMessages(newMsgs);
+      return newMsgs;
+    });
     setInputText('');
     setLoading(true);
 
@@ -62,7 +159,11 @@ export default function ChatBotScreen() {
         isUser: false,
       };
 
-      setMessages(prev => [...prev, botMessage]);
+      setMessages(prev => {
+        const newMsgs = [...prev, botMessage];
+        saveMessages(newMsgs);
+        return newMsgs;
+      });
     } catch (error) {
       console.error('Chat error:', error);
       const errorMessage = {
@@ -70,7 +171,11 @@ export default function ChatBotScreen() {
         text: 'Sorry, I couldn\'t process your message. Please try again.',
         isUser: false,
       };
-      setMessages(prev => [...prev, errorMessage]);
+      setMessages(prev => {
+        const newMsgs = [...prev, errorMessage];
+        saveMessages(newMsgs);
+        return newMsgs;
+      });
     } finally {
       setLoading(false);
       setTimeout(() => {

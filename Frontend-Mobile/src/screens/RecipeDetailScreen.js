@@ -16,6 +16,68 @@ export default function RecipeDetail({ route }) {
 
   const isSpoonacularRecipe = recipe && recipe.title && !recipe.name_recipe;
 
+  // Function to format vitamin names for display
+  const formatVitaminName = (key) => {
+    const vitaminMap = {
+      'calcium': 'Calcium',
+      'iron': 'Iron',
+      'vitamin_a': 'Vitamin A',
+      'vitamin_c': 'Vitamin C',
+      'vitamin_d': 'Vitamin D',
+      'vitamin_e': 'Vitamin E',
+      'vitamin_k': 'Vitamin K',
+      'vitamin_b1': 'Vitamin B1',
+      'vitamin_b2': 'Vitamin B2',
+      'vitamin_b3': 'Vitamin B3',
+      'vitamin_b5': 'Vitamin B5',
+      'vitamin_b6': 'Vitamin B6',
+      'vitamin_b12': 'Vitamin B12',
+      'fiber': 'Fiber'
+    };
+
+    return vitaminMap[key] || key.charAt(0).toUpperCase() + key.slice(1).replace(/_/g, ' ');
+  };
+
+  // Function to get vitamin units
+  const getVitaminUnit = (key) => {
+    const unitMap = {
+      'calcium': 'mg',
+      'iron': 'mg',
+      'vitamin_a': 'IU',
+      'vitamin_c': 'mg',
+      'vitamin_d': 'µg',
+      'vitamin_e': 'mg',
+      'vitamin_k': 'µg',
+      'vitamin_b1': 'mg',
+      'vitamin_b2': 'mg',
+      'vitamin_b3': 'mg',
+      'vitamin_b5': 'mg',
+      'vitamin_b6': 'mg',
+      'vitamin_b12': 'µg',
+      'fiber': 'g'
+    };
+    return unitMap[key] || '';
+  };
+
+  // Function to format nutrient names properly
+  const formatNutrientName = (key) => {
+    const nutrientMap = {
+      'saturated_fat': 'Saturated Fat',
+      'trans_fat': 'Trans Fat',
+      'polyunsaturated_fat': 'Polyunsaturated Fat',
+      'monounsaturated_fat': 'Monounsaturated Fat'
+    };
+
+    if (nutrientMap[key]) {
+      return nutrientMap[key];
+    }
+
+    // Default formatting: replace underscores with spaces and capitalize each word
+    return key.split('_')
+      .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+      .join(' ');
+  };
+
   useEffect(() => {
     if (recipeId) {
       const fetchRecipeDetail = async () => {
@@ -248,12 +310,36 @@ export default function RecipeDetail({ route }) {
             ) : (
               <>
                 {displayRecipe.nutrition && Object.keys(displayRecipe.nutrition).length > 0 ? (
-                  Object.keys(displayRecipe.nutrition).map((key, index) => (
-                    <View key={index} style={styles.nutrientItem}>
-                      <Text style={styles.nutrientName}>{key.charAt(0).toUpperCase() + key.slice(1)}</Text>
-                      <Text style={styles.nutrientAmount}>{displayRecipe.nutrition[key] || 0}</Text>
-                    </View>
-                  ))
+                  Object.keys(displayRecipe.nutrition).map((key, index) => {
+                    // Add units for nutrients
+                    const getUnit = (nutrientKey) => {
+                      const unitMap = {
+                        'fat': 'g',
+                        'protein': 'g',
+                        'carbohydrates': 'g',
+                        'sugar': 'g',
+                        'fiber': 'g',
+                        'calories': 'kcal',
+                        'cholesterol': 'mg',
+                        'sodium': 'mg',
+                        'saturated_fat': 'g',
+                        'alcohol': 'g'
+                      };
+                      return unitMap[nutrientKey.toLowerCase()] || '';
+                    };
+
+                    const unit = getUnit(key);
+                    const value = displayRecipe.nutrition[key] || 0;
+
+                    return (
+                      <View key={index} style={styles.nutrientItem}>
+                        <Text style={styles.nutrientName}>{formatNutrientName(key)}</Text>
+                        <Text style={styles.nutrientAmount}>
+                          {value}{unit && ` ${unit}`}
+                        </Text>
+                      </View>
+                    );
+                  })
                 ) : (
                   <Text style={styles.emptyText}>No nutrition information available</Text>
                 )}
@@ -262,14 +348,19 @@ export default function RecipeDetail({ route }) {
                 {displayRecipe.vitamins && Object.keys(Array.isArray(displayRecipe.vitamins) ? displayRecipe.vitamins[0] || {} : displayRecipe.vitamins).length > 0 && (
   <>
     <Text style={[styles.nutrientName, { marginTop: 16, fontWeight: 'bold' }]}>Vitamins</Text>
-    {Object.keys(Array.isArray(displayRecipe.vitamins) ? displayRecipe.vitamins[0] : displayRecipe.vitamins).map((key, index) => (
-      <View key={index} style={styles.nutrientItem}>
-        <Text style={styles.nutrientName}>{key.charAt(0).toUpperCase() + key.slice(1)}</Text>
-        <Text style={styles.nutrientAmount}>
-          {Array.isArray(displayRecipe.vitamins) ? displayRecipe.vitamins[0][key] : displayRecipe.vitamins[key]}
-        </Text>
-      </View>
-    ))}
+    {Object.keys(Array.isArray(displayRecipe.vitamins) ? displayRecipe.vitamins[0] : displayRecipe.vitamins).map((key, index) => {
+      const vitaminUnit = getVitaminUnit(key);
+      const vitaminValue = Array.isArray(displayRecipe.vitamins) ? displayRecipe.vitamins[0][key] : displayRecipe.vitamins[key];
+
+      return (
+        <View key={index} style={styles.nutrientItem}>
+          <Text style={styles.nutrientName}>{formatVitaminName(key)}</Text>
+          <Text style={styles.nutrientAmount}>
+            {vitaminValue}{vitaminUnit && ` ${vitaminUnit}`}
+          </Text>
+        </View>
+      );
+    })}
   </>
 )}
               </>

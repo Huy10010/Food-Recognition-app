@@ -25,7 +25,7 @@ load_dotenv()
 
 # Tải mô hình YOLOv8
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-MODEL_PATH = os.getenv('YOLOV8_MODEL_PATH', 'yolov8-model/model_121824.pt')
+MODEL_PATH = os.getenv('YOLOV8_MODEL_PATH', 'yolov8-model/yolov8n.pt')
 FULL_MODEL_PATH = os.path.join(BASE_DIR, MODEL_PATH)
 print(FULL_MODEL_PATH)
 model = YOLO(FULL_MODEL_PATH)
@@ -648,11 +648,16 @@ def get_meal_plan_from_spoonacular(target_calories=2000):
         logging.error(f"Error getting meal plan from Spoonacular: {str(e)}")
         return jsonify({'error': 'Unable to generate meal plan from external source'}), 500
 
-def get_daily_meal_plan(date=None, calories=2000):
+@jwt_required()
+def get_daily_meal_plan(date=None):
     try:
-        # Set to admin user for simplicity (no authentication required)
-        current_user_id = 1
-        target_calories = calories  # Use default calories
+        current_user_id = get_jwt_identity()
+        # Get user's calorie goal from database
+        user_goal = UserDailyNutritionGoal.query.filter_by(id_user=current_user_id).first()
+        if user_goal and user_goal.calories_goal:
+            target_calories = user_goal.calories_goal
+        else:
+            target_calories = 2000  # Default calories if user hasn't set a goal
 
         # Lấy tất cả các công thức đã được chấp nhận từ cơ sở dữ liệu
         accepted_recipes = db.session.query(RecipeInfo).join(RecipesContribution).filter(
@@ -1042,10 +1047,11 @@ def recommend_by_keyword_view(keyword):
     return recommend_recipes_by_labels([keyword])
 
 @detect_bp.route('/daily-meal-plan', methods=['GET'])
+@jwt_required()
 @swag_from({
     'tags': ['Meal Planning'],
     'summary': 'Get Daily Meal Plan',
-    'description': 'Generate a nutritious meal plan for one day ensuring sufficient calorie intake.',
+    'description': 'Generate a nutritious meal plan for one day ensuring sufficient calorie intake based on user\'s calorie goal.',
     'responses': {
         200: {
             'description': 'Daily meal plan generated successfully.',

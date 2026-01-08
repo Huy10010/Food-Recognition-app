@@ -50,6 +50,15 @@ recipe_bp = Blueprint('recipe', __name__)
             'type': 'string',
             'required': False,
             'description': 'Search term for recipe names'
+        },
+        {
+            'name': 'sort',
+            'in': 'query',
+            'type': 'string',
+            'required': False,
+            'default': 'name_asc',
+            'enum': ['name_asc', 'name_desc'],
+            'description': 'Sort order for recipes (name_asc or name_desc)'
         }
     ],
     'responses': {

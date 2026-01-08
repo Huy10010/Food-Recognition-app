@@ -17,10 +17,14 @@ import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const api = {
-  async fetchDailyMealPlan(date, calories = 2000) {
+  async fetchDailyMealPlan(date) {
     try {
+      const token = await AsyncStorage.getItem('access_token');
       const response = await axios.get(`${process.env.EXPO_PUBLIC_DOMAIN}api/detect/daily-meal-plan`, {
-        params: { date, calories }
+        params: { date },
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
       });
       return response.data.daily_meal_plan;
     } catch (error) {
@@ -69,7 +73,7 @@ const RecipeList = () => {
         currentDate.setDate(startOfWeek.getDate() + i);
         const dateString = currentDate.toISOString().split('T')[0];
 
-        const dailyMealPlan = await api.fetchDailyMealPlan(dateString, targetCalories);
+        const dailyMealPlan = await api.fetchDailyMealPlan(dateString);
         weeklyData[dateString] = dailyMealPlan;
       }
 
