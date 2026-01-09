@@ -17,7 +17,8 @@ from app.controllers.recipes_controller import (
     get_unaccepted_recipes,
     update_recipe,
     delete_recipe,
-    approve_recipes
+    approve_recipes,
+    delete_recipes
 )
 
 recipe_bp = Blueprint('recipe', __name__)
@@ -888,3 +889,49 @@ def get_unaccepted_recipes_view():
 })
 def approve_recipes_view():
     return approve_recipes()
+
+@recipe_bp.route('/delete-recipes', methods=['POST'])
+@swag_from({
+    'tags': ['Recipes'],
+    'summary': 'Delete recipes',
+    'description': 'Delete selected recipes and all related data.',
+    'parameters': [
+        {
+            'name': 'recipes',
+            'in': 'body',
+            'required': True,
+            'description': 'List of recipe IDs to delete',
+            'schema': {
+                'type': 'object',
+                'properties': {
+                    'recipes': {
+                        'type': 'array',
+                        'items': {
+                            'type': 'integer',
+                            'description': 'ID of the recipe'
+                        }
+                    }
+                }
+            }
+        }
+    ],
+    'responses': {
+        200: {
+            'description': 'Recipes deleted successfully',
+            'schema': {
+                'type': 'object',
+                'properties': {
+                    'message': {'type': 'string'}
+                }
+            }
+        },
+        400: {
+            'description': 'Invalid input, no recipes selected or invalid data'
+        },
+        500: {
+            'description': 'Internal server error'
+        }
+    }
+})
+def delete_recipes_view():
+    return delete_recipes()

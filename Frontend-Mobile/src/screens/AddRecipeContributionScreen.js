@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -11,7 +11,7 @@ import {
   Alert,
   Modal
 } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute } from '@react-navigation/native';
 import * as ImagePicker from 'expo-image-picker';
 import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -20,6 +20,9 @@ import { Picker } from '@react-native-picker/picker';
 
 const AddRecipeContributionScreen = () => {
   const navigation = useNavigation();
+  const route = useRoute();
+  const { editMode, recipeData } = route.params || {};
+
   const [isRecipeTypeModalVisible, setIsRecipeTypeModalVisible] = useState(false);
   const [showNutritionForm, setShowNutritionForm] = useState(false);
   const [showVitaminForm, setShowVitaminForm] = useState(false);
@@ -28,7 +31,6 @@ const AddRecipeContributionScreen = () => {
   const [recipeSummary, setRecipeSummary] = useState('');
   const [recipeImage, setRecipeImage] = useState(null);
   const [ingredients, setIngredients] = useState([{ name_ingredient: '', quantity: '', unit: '' }]);
-  const [ingredientImages, setIngredientImages] = useState([]);
   const [steps, setSteps] = useState([{ step_number: 1, content: '' }]);
   const [nutrition, setNutrition] = useState({
     calories: null,
@@ -42,21 +44,83 @@ const AddRecipeContributionScreen = () => {
     alcohol: null
   });
   const [vitamins, setVitamins] = useState([{
-    calcium: null,
-    iron: null,
-    vitamin_a: null,
-    vitamin_c: null,
-    vitamin_d: null,
-    vitamin_e: null,
-    vitamin_k: null,
-    vitamin_b1: null,
-    vitamin_b2: null,
-    vitamin_b3: null,
-    vitamin_b5: null,
-    vitamin_b6: null,
-    vitamin_b12: null,
-    fiber: null
+    calcium: 0,
+    iron: 0,
+    vitamin_a: 0,
+    vitamin_c: 0,
+    vitamin_d: 0,
+    vitamin_e: 0,
+    vitamin_k: 0,
+    vitamin_b1: 0,
+    vitamin_b2: 0,
+    vitamin_b3: 0,
+    vitamin_b5: 0,
+    vitamin_b6: 0,
+    vitamin_b12: 0,
+    fiber: 0
   }]);
+  const [errors, setErrors] = useState({
+    recipeName: false,
+    recipeType: false,
+    recipeSummary: false,
+    ingredients: false,
+    steps: false
+  });
+
+  useEffect(() => {
+    if (editMode && recipeData) {
+      // Fetch full recipe data
+      const fetchRecipeData = async () => {
+        try {
+          const token = await AsyncStorage.getItem('access_token');
+          const response = await axios.get(
+            `${process.env.EXPO_PUBLIC_DOMAIN}api/recipe/${recipeData.id_recipe}`,
+            {
+              headers: { Authorization: `Bearer ${token}` },
+            }
+          );
+          const fullRecipe = response.data;
+
+          // Populate form with data
+          setRecipeName(fullRecipe.name_recipe || '');
+          setRecipeType(fullRecipe.type || '');
+          setRecipeSummary(fullRecipe.summary || '');
+          if (fullRecipe.image) {
+            setRecipeImage({ uri: `${process.env.EXPO_PUBLIC_DOMAIN}api/file/get-file/recipes/${fullRecipe.image}` });
+          }
+          setIngredients(fullRecipe.ingredients?.map(ing => ({
+            name_ingredient: ing.name_ingredient || '',
+            quantity: ing.quantity?.toString() || '',
+            unit: ing.unit || ''
+          })) || [{ name_ingredient: '', quantity: '', unit: '' }]);
+          setSteps(fullRecipe.steps || [{ step_number: 1, content: '' }]);
+          setNutrition(fullRecipe.nutrition || {});
+          setVitamins([{
+            calcium: 0,
+            iron: 0,
+            vitamin_a: 0,
+            vitamin_c: 0,
+            vitamin_d: 0,
+            vitamin_e: 0,
+            vitamin_k: 0,
+            vitamin_b1: 0,
+            vitamin_b2: 0,
+            vitamin_b3: 0,
+            vitamin_b5: 0,
+            vitamin_b6: 0,
+            vitamin_b12: 0,
+            fiber: 0,
+            ...(fullRecipe.vitamins || {})
+          }]);
+        } catch (error) {
+          console.error('Error fetching recipe data:', error);
+          Alert.alert('Error', 'Failed to load recipe data');
+        }
+      };
+
+      fetchRecipeData();
+    }
+  }, [editMode, recipeData]);
 
   const pickRecipeImage = async () => {
     let result = await ImagePicker.launchImageLibraryAsync({
@@ -71,29 +135,11 @@ const AddRecipeContributionScreen = () => {
     }
   };
 
-  const pickIngredientImage = async (index) => {
-    let result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      allowsEditing: true,
-      aspect: [9, 6],
-      quality: 1,
-    });
 
-    if (!result.canceled) {
-      const newImages = [...ingredientImages];
-      newImages[index] = result.assets[0];
-      setIngredientImages(newImages);
-    }
-  };
 
   const removeIngredient = (index) => {
     const updatedIngredients = ingredients.filter((_, i) => i !== index);
     setIngredients(updatedIngredients);
-
-    // Remove the corresponding ingredient image
-    const updatedIngredientImages = [...ingredientImages];
-    updatedIngredientImages.splice(index, 1);
-    setIngredientImages(updatedIngredientImages);
   };
 
   const removeStep = (index) => {
@@ -105,23 +151,30 @@ const AddRecipeContributionScreen = () => {
   };
 
   const submitRecipe = async () => {
+    // Reset errors
+    setErrors({
+      recipeName: false,
+      recipeType: false,
+      recipeSummary: false,
+      ingredients: false,
+      steps: false
+    });
+
     // Validate inputs
-    if (!recipeName || !recipeType || !recipeSummary) {
+    const newErrors = {
+      recipeName: !recipeName.trim(),
+      recipeType: !recipeType,
+      recipeSummary: !recipeSummary.trim(),
+      ingredients: !ingredients.some(ing => ing.name_ingredient.trim() && ing.quantity.trim()),
+      steps: !steps.some(step => step.content.trim())
+    };
+
+    // Set errors
+    setErrors(newErrors);
+
+    // Check if any errors
+    if (Object.values(newErrors).some(error => error)) {
       Alert.alert('Error', 'Please fill in all required fields');
-      return;
-    }
-
-    // Validate ingredients
-    const hasValidIngredients = ingredients.some(ing => ing.name_ingredient && ing.quantity);
-    if (!hasValidIngredients) {
-      Alert.alert('Error', 'Please add at least one valid ingredient');
-      return;
-    }
-
-    // Validate steps
-    const hasValidSteps = steps.some(step => step.content.trim() !== '');
-    if (!hasValidSteps) {
-      Alert.alert('Error', 'Please add at least one cooking step');
       return;
     }
 
@@ -139,43 +192,48 @@ const AddRecipeContributionScreen = () => {
         });
       }
 
-      // Add ingredient images (optional)
-      ingredientImages.forEach((img, index) => {
-        if (img) {
-          formData.append('ingredients_images', {
-            uri: img.uri,
-            name: `ingredient_image_${index}.jpg`,
-            type: 'image/jpeg'
-          });
-        }
-      });
+
 
      
-      const recipeData = {
+      const recipePayload = {
         name_recipe: recipeName,
         type: recipeType,
         summary: recipeSummary,
-        status: 'Pending', 
+        status: 'Pending',
         ingredients: ingredients.filter(ing => ing.name_ingredient && ing.quantity),
         steps: steps.filter(step => step.content.trim() !== ''),
-        nutrition: nutrition, 
-        vitamins: [vitamins[0]] 
+        nutrition: nutrition,
+        vitamins: [vitamins[0]]
       };
 
-      formData.append('recipe_data', JSON.stringify(recipeData));
+      formData.append('recipe_data', JSON.stringify(recipePayload));
 
-      const response = await axios.post(
-        `${process.env.EXPO_PUBLIC_DOMAIN}api/recipe/add`,
-        formData,
-        {
-          headers: {
-            'Content-Type': 'multipart/form-data',
-            'Authorization': `Bearer ${token}`
+      let response;
+      if (editMode) {
+        response = await axios.put(
+          `${process.env.EXPO_PUBLIC_DOMAIN}api/recipe/update/${recipeData.id_recipe}`,
+          formData,
+          {
+            headers: {
+              'Content-Type': 'multipart/form-data',
+              'Authorization': `Bearer ${token}`
+            }
           }
-        }
-      );
-
-      Alert.alert('Success', 'Recipe added successfully');
+        );
+        Alert.alert('Success', 'Recipe updated successfully');
+      } else {
+        response = await axios.post(
+          `${process.env.EXPO_PUBLIC_DOMAIN}api/recipe/add`,
+          formData,
+          {
+            headers: {
+              'Content-Type': 'multipart/form-data',
+              'Authorization': `Bearer ${token}`
+            }
+          }
+        );
+        Alert.alert('Success', 'Recipe added successfully');
+      }
       navigation.goBack();
     } catch (error) {
       console.error('Error submitting recipe:', error.response?.data || error.message);
@@ -228,24 +286,7 @@ const AddRecipeContributionScreen = () => {
             }}
           />
         </View>
-        <View style={styles.ingredientActionRow}>
-          <TouchableOpacity
-            onPress={() => pickIngredientImage(index)}
-            style={styles.ingredientImagePicker}
-          >
-            {ingredientImages[index] ? (
-              <Image
-                source={{ uri: ingredientImages[index].uri }}
-                style={styles.ingredientImagePreview}
-              />
-            ) : (
-              <View style={styles.ingredientImagePlaceholder}>
-                <Ionicons name="camera" size={32} color="#ee4d2d" />
-                <Text style={styles.ingredientImageText}>Add Ingredient Image</Text>
-              </View>
-            )}
-          </TouchableOpacity>
-        </View>
+
       </View>
     ));
   };
@@ -290,7 +331,7 @@ const AddRecipeContributionScreen = () => {
             style={styles.backIcon}
           />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Add Recipe</Text>
+        <Text style={styles.headerTitle}>{editMode ? 'Edit Recipe' : 'Add Recipe'}</Text>
       </View>
       <ScrollView>
         <View style={styles.formContainer}>
@@ -308,14 +349,19 @@ const AddRecipeContributionScreen = () => {
 
           {/* Basic Recipe Info */}
           <TextInput
-            style={styles.input}
+            style={[styles.input, errors.recipeName && styles.inputError]}
             placeholder="Recipe Name"
             value={recipeName}
-            onChangeText={setRecipeName}
+            onChangeText={(text) => {
+              setRecipeName(text);
+              if (errors.recipeName) {
+                setErrors({ ...errors, recipeName: false });
+              }
+            }}
           />
           {/* Tạo TouchableOpacity thay thế Picker trực tiếp */}
-      <TouchableOpacity 
-        style={[styles.input, styles.pickerContainer]}
+      <TouchableOpacity
+        style={[styles.input, styles.pickerContainer, errors.recipeType && styles.inputError]}
         onPress={() => setIsRecipeTypeModalVisible(true)}
       >
         <Text style={styles.selectedValueText}>
@@ -338,6 +384,9 @@ const AddRecipeContributionScreen = () => {
               onValueChange={(itemValue) => {
                 setRecipeType(itemValue);
                 setIsRecipeTypeModalVisible(false);
+                if (errors.recipeType) {
+                  setErrors({ ...errors, recipeType: false });
+                }
               }}
               style={styles.pickerStyle}
             >
@@ -345,7 +394,7 @@ const AddRecipeContributionScreen = () => {
               <Picker.Item label="Lunch" value="lunch" />
               <Picker.Item label="Dinner" value="dinner" />
             </Picker>
-            <TouchableOpacity 
+            <TouchableOpacity
               style={styles.cancelButton}
               onPress={() => setIsRecipeTypeModalVisible(false)}
             >
@@ -355,11 +404,16 @@ const AddRecipeContributionScreen = () => {
         </View>
       </Modal>
           <TextInput
-            style={styles.multilineInput}
+            style={[styles.multilineInput, errors.recipeSummary && styles.inputError]}
             placeholder="Recipe Summary"
             multiline
             value={recipeSummary}
-            onChangeText={setRecipeSummary}
+            onChangeText={(text) => {
+              setRecipeSummary(text);
+              if (errors.recipeSummary) {
+                setErrors({ ...errors, recipeSummary: false });
+              }
+            }}
           />
 
           {/* Ingredients */}
@@ -567,7 +621,7 @@ const AddRecipeContributionScreen = () => {
                     onChangeText={(text) => {
                       setVitamins([{
                         ...vitamins[0],
-                        calcium: text ? parseFloat(text) : null
+                        calcium: text ? parseFloat(text) : 0
                       }]);
                     }}
                   />
@@ -583,7 +637,7 @@ const AddRecipeContributionScreen = () => {
                     onChangeText={(text) => {
                       setVitamins([{
                         ...vitamins[0],
-                        iron: text ? parseFloat(text) : null
+                        iron: text ? parseFloat(text) : 0
                       }]);
                     }}
                   />
@@ -599,7 +653,7 @@ const AddRecipeContributionScreen = () => {
                     onChangeText={(text) => {
                       setVitamins([{
                         ...vitamins[0],
-                        vitamin_a: text ? parseFloat(text) : null
+                        vitamin_a: text ? parseFloat(text) : 0
                       }]);
                     }}
                   />
@@ -615,7 +669,7 @@ const AddRecipeContributionScreen = () => {
                     onChangeText={(text) => {
                       setVitamins([{
                         ...vitamins[0],
-                        vitamin_c: text ? parseFloat(text) : null
+                        vitamin_c: text ? parseFloat(text) : 0
                       }]);
                     }}
                   />
@@ -631,7 +685,7 @@ const AddRecipeContributionScreen = () => {
                     onChangeText={(text) => {
                       setVitamins([{
                         ...vitamins[0],
-                        vitamin_d: text ? parseFloat(text) : null
+                        vitamin_d: text ? parseFloat(text) : 0
                       }]);
                     }}
                   />
@@ -647,7 +701,7 @@ const AddRecipeContributionScreen = () => {
                     onChangeText={(text) => {
                       setVitamins([{
                         ...vitamins[0],
-                        vitamin_e: text ? parseFloat(text) : null
+                        vitamin_e: text ? parseFloat(text) : 0
                       }]);
                     }}
                   />
@@ -663,7 +717,7 @@ const AddRecipeContributionScreen = () => {
                     onChangeText={(text) => {
                       setVitamins([{
                         ...vitamins[0],
-                        vitamin_k: text ? parseFloat(text) : null
+                        vitamin_k: text ? parseFloat(text) : 0
                       }]);
                     }}
                   />
@@ -679,7 +733,7 @@ const AddRecipeContributionScreen = () => {
                     onChangeText={(text) => {
                       setVitamins([{
                         ...vitamins[0],
-                        vitamin_b1: text ? parseFloat(text) : null
+                        vitamin_b1: text ? parseFloat(text) : 0
                       }]);
                     }}
                   />
@@ -695,7 +749,7 @@ const AddRecipeContributionScreen = () => {
                     onChangeText={(text) => {
                       setVitamins([{
                         ...vitamins[0],
-                        vitamin_b2: text ? parseFloat(text) : null
+                        vitamin_b2: text ? parseFloat(text) : 0
                       }]);
                     }}
                   />
@@ -711,7 +765,7 @@ const AddRecipeContributionScreen = () => {
                     onChangeText={(text) => {
                       setVitamins([{
                         ...vitamins[0],
-                        vitamin_b3: text ? parseFloat(text) : null
+                        vitamin_b3: text ? parseFloat(text) : 0
                       }]);
                     }}
                   />
@@ -727,7 +781,7 @@ const AddRecipeContributionScreen = () => {
                     onChangeText={(text) => {
                       setVitamins([{
                         ...vitamins[0],
-                        vitamin_b5: text ? parseFloat(text) : null
+                        vitamin_b5: text ? parseFloat(text) : 0
                       }]);
                     }}
                   />
@@ -743,7 +797,7 @@ const AddRecipeContributionScreen = () => {
                     onChangeText={(text) => {
                       setVitamins([{
                         ...vitamins[0],
-                        vitamin_b6: text ? parseFloat(text) : null
+                        vitamin_b6: text ? parseFloat(text) : 0
                       }]);
                     }}
                   />
@@ -759,7 +813,7 @@ const AddRecipeContributionScreen = () => {
                     onChangeText={(text) => {
                       setVitamins([{
                         ...vitamins[0],
-                        vitamin_b12: text ? parseFloat(text) : null
+                        vitamin_b12: text ? parseFloat(text) : 0
                       }]);
                     }}
                   />
@@ -775,7 +829,7 @@ const AddRecipeContributionScreen = () => {
                     onChangeText={(text) => {
                       setVitamins([{
                         ...vitamins[0],
-                        fiber: text ? parseFloat(text) : null
+                        fiber: text ? parseFloat(text) : 0
                       }]);
                     }}
                   />
@@ -786,7 +840,7 @@ const AddRecipeContributionScreen = () => {
 
           {/* Submit Button */}
           <TouchableOpacity style={styles.submitButton} onPress={submitRecipe}>
-            <Text style={styles.submitButtonText}>Submit Recipe</Text>
+            <Text style={styles.submitButtonText}>{editMode ? 'Update Recipe' : 'Submit Recipe'}</Text>
           </TouchableOpacity>
         </View>
       </ScrollView>
@@ -855,6 +909,9 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     backgroundColor: 'white',
   },
+  inputError: {
+    borderColor: '#ff4444',
+  },
   multilineInput: {
     borderWidth: 1,
     borderColor: '#e0e0e0',
@@ -918,48 +975,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     marginBottom: 8,
   },
-  ingredientActionRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  ingredientHeader: {
-    marginBottom: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: '#e0e0e0',
-    paddingBottom: 8,
-  },
-  ingredientNumber: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: '#ee4d2d',
-  },
-  ingredientImagePicker: {
-    flex: 1,
-    marginRight: 10,
-  },
-  ingredientImagePlaceholder: {
-    width: '100%',
-    height: 100,
-    borderWidth: 2,
-    borderStyle: 'dashed',
-    borderColor: '#ee4d2d',
-    borderRadius: 15,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: '#fff5f0',
-  },
-  ingredientImageText: {
-    marginTop: 8,
-    color: '#ee4d2d',
-  },
-  ingredientImagePreview: {
-    width: '100%',
-    height: 100,
-    borderRadius: 15,
-    borderWidth: 2,
-    borderColor: '#ee4d2d',
-  },
+
   ingredientHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',

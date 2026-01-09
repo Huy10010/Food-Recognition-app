@@ -48,7 +48,7 @@ export default function RecipeRecommendations({ route, navigation }) {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${accessToken}`,
           },
-          timeout: 20000,
+          timeout: 60000, // Increased timeout to 60 seconds
         }
       );
       setRecommendations(response.data.recommendations || []);
@@ -135,7 +135,7 @@ export default function RecipeRecommendations({ route, navigation }) {
 
           <View style={styles.timeContainer}>
             <Text style={styles.timeText}>
-              {item.cookingMinutes ? `${item.cookingMinutes} min` : '30 min'}
+              {item.cookingMinutes ? `${item.cookingMinutes} min` : '--'}
             </Text>
           </View>
         </View>

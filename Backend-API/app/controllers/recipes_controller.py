@@ -37,8 +37,10 @@ def save_uploaded_file(file, subfolder=''):
 
 def add_new_recipe():
     try:
-        # Set to admin user for simplicity
-        current_user_id = 1
+        try:
+            current_user_id = get_jwt_identity()
+        except:
+            current_user_id = 1  # Default user ID if JWT fails
 
         # Lấy form data và files
         recipe_image = request.files.get('image')
@@ -409,26 +411,90 @@ def approve_recipes():
     try:
         data = request.get_json()
         recipes_ids = data.get('recipes', [])
-        
+
         if not recipes_ids:
             return jsonify({"message": "No recipes selected!"}), 400
-        
+
         # Tìm các công thức trong cơ sở dữ liệu bằng ID
         recipes = RecipeInfo.query.filter(RecipeInfo.id_recipe.in_(recipes_ids)).all()
         contributions = RecipesContribution.query.filter(RecipesContribution.id_recipe.in_(recipes_ids)).all()
 
         if len(recipes) != len(recipes_ids):
             return jsonify({"message": "Some recipes were not found!"}), 404
-        
+
         # Set trạng thái đã Publish công thức và set giá trị accept cho bảng đóng góp là 1
         for recipe in recipes:
             recipe.status = "Published"
         for contribution in contributions:
             contribution.accept_contribution = 1
-        
+
         db.session.commit()
 
         return jsonify({"message": "Recipes imported successfully!"}), 200
+
+    except IntegrityError as e:
+        db.session.rollback()
+        return jsonify({"message": "Database integrity error."}), 500
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({"message": str(e)}), 500
+    try:
+        data = request.get_json()
+        recipes_ids = data.get('recipes', [])
+
+        if not recipes_ids:
+            return jsonify({"message": "No recipes selected!"}), 400
+
+        # Tìm các công thức trong cơ sở dữ liệu bằng ID
+        recipes = RecipeInfo.query.filter(RecipeInfo.id_recipe.in_(recipes_ids)).all()
+        contributions = RecipesContribution.query.filter(RecipesContribution.id_recipe.in_(recipes_ids)).all()
+
+        if len(recipes) != len(recipes_ids):
+            return jsonify({"message": "Some recipes were not found!"}), 404
+
+        # Set accept_contribution to 2 (rejected)
+        for contribution in contributions:
+            contribution.accept_contribution = 2
+
+        db.session.commit()
+
+        return jsonify({"message": "Recipes rejected successfully!"}), 200
+
+    except IntegrityError as e:
+        db.session.rollback()
+        return jsonify({"message": "Database integrity error."}), 500
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({"message": str(e)}), 500
+
+def delete_recipes():
+    try:
+        data = request.get_json()
+        recipes_ids = data.get('recipes', [])
+
+        if not recipes_ids:
+            return jsonify({"message": "No recipes selected!"}), 400
+
+        # Delete recipes and related data
+        for recipe_id in recipes_ids:
+            recipe = RecipeInfo.query.filter_by(id_recipe=recipe_id).first()
+            if recipe:
+                nutrition = RecipeNutrition.query.filter_by(id_recipe=recipe_id).first()
+                if nutrition:
+                    RecipeVitamin.query.filter_by(id_nutrition=nutrition.id_nutrition).delete()
+
+                # Delete related records
+                RecipesFavourite.query.filter_by(id_recipe=recipe_id).delete()
+                RecipeIngredients.query.filter_by(id_recipe=recipe_id).delete()
+                RecipeNutrition.query.filter_by(id_recipe=recipe_id).delete()
+                RecipeSteps.query.filter_by(id_recipe=recipe_id).delete()
+                RecipesContribution.query.filter_by(id_recipe=recipe_id).delete()
+
+                db.session.delete(recipe)
+
+        db.session.commit()
+
+        return jsonify({"message": "Recipes deleted successfully!"}), 200
 
     except IntegrityError as e:
         db.session.rollback()

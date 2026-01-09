@@ -65,8 +65,36 @@ const AcceptRecipes = () => {
       }
       alert("Recipes imported successfully!");
       fetchData(currentPage, itemsPerPage, searchKeyword);
+      setSelectedRecipes([]);
     } catch (error) {
       console.error("Error importing recipes: ", error);
+    }
+  };
+  const handleDeleteSelectedRecipes = async () => {
+    if (selectedRecipes.length === 0) {
+      alert("No recipes selected!");
+      return;
+    }
+    if (!window.confirm("Are you sure you want to delete the selected recipes? This action cannot be undone.")) {
+      return;
+    }
+    try {
+      const response = await fetch(`${apiDomain}/api/recipe/delete-recipes`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ recipes: selectedRecipes }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Error while deleting recipes");
+      }
+      alert("Recipes deleted successfully!");
+      fetchData(currentPage, itemsPerPage, searchKeyword);
+      setSelectedRecipes([]);
+    } catch (error) {
+      console.error("Error deleting recipes: ", error);
     }
   };
 
@@ -158,9 +186,14 @@ const AcceptRecipes = () => {
               <CardHeader className="border-0">
                 <div className="d-flex justify-content-between align-items-center">
                   <h3 className="mb-0">Unapproved Recipes</h3>
-                  <Button color="success" onClick={handleSubmitSelectedRecipes}>
-                    Approve Recipes
-                  </Button>
+                  <div>
+                    <Button color="success" onClick={handleSubmitSelectedRecipes}>
+                      Approve Recipes
+                    </Button>
+                    <Button color="danger" onClick={handleDeleteSelectedRecipes} className="mr-2">
+                      Delete Recipes
+                    </Button>
+                  </div>
                 </div>
                 <Input
                   type="text"

@@ -31,7 +31,7 @@ const defaultNutrition = {
   cholesterol: "", sodium: "", protein: "", alcohol: ""
 };
 
-const typeOptions = ["Main Course", "Appetizer", "Beverage", "Dessert"];
+const typeOptions = ["Breakfast", "Lunch", "Dinner"];
 
 const UpdateRecipe = () => {
   const { id } = useParams();

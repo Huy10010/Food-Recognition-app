@@ -16,6 +16,7 @@ from app.models.model import Config, CSVExportVersion, RecipeInfo, RecipesContri
 
 global tfidf, tfidf_matrix, cosine_sim_text, indices, df
 global CSV_PATH, FULL_CSV_PATH
+global cached_csv_path, cached_timestamp
 # Cấu hình logging để ghi lại các lỗi
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -36,45 +37,72 @@ SPOONACULAR_NUTRITION_URL = 'https://api.spoonacular.com/recipes/{id}/nutritionW
 
 
 # CSV recommend system
-def update_csv_path():   
+def update_csv_path():
     global tfidf, tfidf_matrix, cosine_sim_text, indices, df
-    global CSV_PATH, FULL_CSV_PATH
-    # Ưu tiên kiếm tra từ bảng Config trước
+    global CSV_PATH, FULL_CSV_PATH, cached_csv_path, cached_timestamp
+
+    # Determine the CSV path
     config = Config.query.filter_by(config_name='data_recommend_csv').first()
-    
+
     if config:
-        CSV_PATH = config.config_value
+        new_csv_path = config.config_value
     else:
         # Nếu không có config, kiểm tra bảng CSVExportVersion
         csv_export = CSVExportVersion.query.order_by(CSVExportVersion.created_at.desc()).first()
-        
+
         if csv_export:
-            CSV_PATH = "recommend-dataset/" + csv_export.filename
-            
+            new_csv_path = "recommend-dataset/" + csv_export.filename
+
             # Tạo config mới nếu chưa tồn tại
-            new_config = Config(config_name='data_recommend_csv', config_value=CSV_PATH)
+            new_config = Config(config_name='data_recommend_csv', config_value=new_csv_path)
             db.session.add(new_config)
             db.session.commit()
         else:
             # Fallback về giá trị mặc định
-            CSV_PATH = "recommend-dataset/recipes.csv"
-            new_config = Config(config_name='data_recommend_csv', config_value=CSV_PATH)
+            new_csv_path = "recommend-dataset/recipes.csv"
+            new_config = Config(config_name='data_recommend_csv', config_value=new_csv_path)
             db.session.add(new_config)
             db.session.commit()
-    
-    # Cập nhật đường dẫn đầy đủ
-    FULL_CSV_PATH = os.path.join(BASE_DIR, CSV_PATH)
-    
-    # Nạp lại DataFrame và tái tạo ma trận TF-IDF
-    df = pd.read_csv(FULL_CSV_PATH)
-    df['ingredients'] = df['ingredients'].apply(lambda x: ' '.join([ingredient['name_ingredient'] for ingredient in json.loads(x.replace("'", '"'))]))
-    df['text'] = df['name_recipe'] + " " + df['summary'].fillna('') + " " + df['ingredients']
-    
-    tfidf = TfidfVectorizer(stop_words='english')
-    tfidf_matrix = tfidf.fit_transform(df['text'])
-    cosine_sim_text = cosine_similarity(tfidf_matrix, tfidf_matrix)
-    indices = pd.Series(df.index, index=df['id_recipe']).drop_duplicates()
-    
+
+    # Check if we need to reload the model
+    full_csv_path = os.path.join(BASE_DIR, new_csv_path)
+
+    # Check if file exists and get its modification time
+    if os.path.exists(full_csv_path):
+        current_timestamp = os.path.getmtime(full_csv_path)
+    else:
+        current_timestamp = 0
+
+    # Reload only if CSV path changed or file was modified
+    if (not hasattr(update_csv_path, 'cached_csv_path') or
+        update_csv_path.cached_csv_path != new_csv_path or
+        not hasattr(update_csv_path, 'cached_timestamp') or
+        update_csv_path.cached_timestamp != current_timestamp):
+
+        print(f"Loading/Caching TF-IDF model for CSV: {new_csv_path}")
+
+        # Update global paths
+        CSV_PATH = new_csv_path
+        FULL_CSV_PATH = full_csv_path
+
+        # Load DataFrame and create TF-IDF model
+        df = pd.read_csv(FULL_CSV_PATH)
+        df['ingredients'] = df['ingredients'].apply(lambda x: ' '.join([ingredient['name_ingredient'] for ingredient in json.loads(x.replace("'", '"'))]))
+        df['text'] = df['name_recipe'] + " " + df['summary'].fillna('') + " " + df['ingredients']
+
+        tfidf = TfidfVectorizer(stop_words='english')
+        tfidf_matrix = tfidf.fit_transform(df['text'])
+        cosine_sim_text = cosine_similarity(tfidf_matrix, tfidf_matrix)
+        indices = pd.Series(df.index, index=df['id_recipe']).drop_duplicates()
+
+        # Cache the values
+        update_csv_path.cached_csv_path = new_csv_path
+        update_csv_path.cached_timestamp = current_timestamp
+
+        print("TF-IDF model loaded and cached")
+    else:
+        print(f"Using cached TF-IDF model for CSV: {new_csv_path}")
+
     return CSV_PATH
 
 # Kiểm tra nếu danh sách API_KEYS trống
@@ -92,21 +120,26 @@ def allowed_file(filename):
            filename.rsplit('.', 1)[1].lower() in allowed_extensions
 
 # Hàm recommend dựa trên các nhãn từ khóa
-def recommend_recipes_by_labels(labels, threshold=0.3):  # threshold: ngưỡng độ tương đồng
-    global tfidf, tfidf_matrix, df
+def recommend_recipes_by_labels(labels, threshold=0.3, max_results=20):  # threshold: ngưỡng độ tương đồng
+    global tfidf, tfidf_matrix, cosine_sim_text, indices, df
     csv = update_csv_path()
     print(f"CSV path updated to: {csv}")
     recommendations = []
-    for label in labels:
-        keyword_tfidf = tfidf.transform([label])
-        sim_scores = cosine_similarity(keyword_tfidf, tfidf_matrix).flatten()
-        # Lọc các công thức có độ tương đồng lớn hơn ngưỡng
-        filtered_indices = [i for i, score in enumerate(sim_scores) if score > threshold]
-        # Lấy thông tin công thức tương ứng với các chỉ số đã lọc
-        recommended_recipes = df.iloc[filtered_indices].to_dict(orient='records')
-        recommendations.extend(recommended_recipes)
-    
-    return recommendations
+
+    # Combine all labels into a single query for better performance
+    combined_query = ' '.join(labels)
+    keyword_tfidf = tfidf.transform([combined_query])
+    sim_scores = cosine_similarity(keyword_tfidf, tfidf_matrix).flatten()
+
+    # Get top similar recipes
+    top_indices = sim_scores.argsort()[::-1][:max_results]  # Get top max_results
+    filtered_indices = [i for i in top_indices if sim_scores[i] > threshold]
+
+    # Lấy thông tin công thức tương ứng với các chỉ số đã lọc
+    recommended_recipes = df.iloc[filtered_indices].to_dict(orient='records')
+    recommendations.extend(recommended_recipes)
+
+    return recommendations[:max_results]  # Limit final results
 
 def detect_objects():
     # Kiểm tra file và xử lý ngoại lệ

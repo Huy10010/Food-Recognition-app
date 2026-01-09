@@ -32,7 +32,7 @@ const defaultNutrition = {
 const AddRecipe = () => {
   const [name, setName] = useState("");
   const [summary, setSummary] = useState("");
-  const [type, setType] = useState("Dessert");
+  const [type, setType] = useState("Breakfast");
   const [status, setStatus] = useState("Published");
 
   const [ingredients, setIngredients] = useState([ { ...defaultIngredient } ]);
@@ -133,7 +133,7 @@ const AddRecipe = () => {
       const data = await response.json();
       if (response.ok) {
         setSuccess("Thêm thành công!");
-        setName(""); setSummary(""); setType("Dessert"); setStatus("Published");
+        setName(""); setSummary(""); setType("Breakfast"); setStatus("Published");
         setImageFile(null); setImagePreview(null);
         setIngredients([ { ...defaultIngredient } ]);
         setSteps([ { ...defaultStep } ]);
@@ -170,10 +170,9 @@ const AddRecipe = () => {
                 <FormGroup>
                   <Label>Type</Label>
                   <Input type="select" value={type} onChange={e => setType(e.target.value)}>
-                    <option value="Dessert">Dessert</option>
-                    <option value="Main Course">Main Course</option>
-                    <option value="Appetizer">Appetizer</option>
-                    <option value="Beverage">Beverage</option>
+                    <option value="Breakfast">Breakfast</option>
+                    <option value="Lunch">Lunch</option>
+                    <option value="Dinner">Dinner</option>
                   </Input>
                 </FormGroup>
                 <FormGroup>
